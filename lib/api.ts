@@ -1,5 +1,10 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
 
+function getToken(): string | null {
+  if (typeof window === "undefined") return null
+  return localStorage.getItem("token")
+}
+
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE"
   body?: unknown
@@ -7,7 +12,7 @@ type RequestOptions = {
 }
 
 export async function apiRequest<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, token } = options
+  const { method = "GET", body, token = getToken() } = options
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
@@ -34,107 +39,6 @@ export async function apiRequest<T>(endpoint: string, options: RequestOptions = 
   }
 
   return response.json()
-}
-
-// Admin endpoints
-export const adminApi = {
-  login: (credentials: { username: string; password: string }) =>
-    apiRequest<{ token: string }>("/admin/login", { method: "POST", body: credentials }),
-  getAll: (token: string) => apiRequest<Admin[]>("/admin", { token }),
-  create: (data: Omit<Admin, "id">, token: string) =>
-    apiRequest<Admin>("/admin", { method: "POST", body: data, token }),
-  update: (id: number, data: Partial<Admin>, token: string) =>
-    apiRequest<Admin>(`/admin/${id}`, { method: "PUT", body: data, token }),
-  delete: (id: number, token: string) => apiRequest<void>(`/admin/${id}`, { method: "DELETE", token }),
-}
-
-// Cliente endpoints
-export const clienteApi = {
-  getAll: (token: string) => apiRequest<Cliente[]>("/cliente", { token }),
-  getOne: (documento: number, token: string) => apiRequest<Cliente>(`/cliente/${documento}`, { token }),
-  create: (data: Cliente, token: string) => apiRequest<Cliente>("/cliente", { method: "POST", body: data, token }),
-  update: (documento: number, data: Partial<Cliente>, token: string) =>
-    apiRequest<Cliente>(`/cliente/${documento}`, { method: "PUT", body: data, token }),
-  delete: (documento: number, token: string) => apiRequest<void>(`/cliente/${documento}`, { method: "DELETE", token }),
-}
-
-// Colegio endpoints
-export const colegioApi = {
-  getAll: (token: string) => apiRequest<Colegio[]>("/colegios", { token }),
-  getOne: (id: number, token: string) => apiRequest<Colegio>(`/colegios/${id}`, { token }),
-  create: (data: Omit<Colegio, "id_colegio">, token: string) =>
-    apiRequest<Colegio>("/colegios", { method: "POST", body: data, token }),
-  update: (id: number, data: Partial<Colegio>, token: string) =>
-    apiRequest<Colegio>(`/colegios/${id}`, { method: "PUT", body: data, token }),
-  delete: (id: number, token: string) => apiRequest<void>(`/colegios/${id}`, { method: "DELETE", token }),
-}
-
-// Uniforme endpoints
-export const uniformeApi = {
-  getAll: (token: string) => apiRequest<Uniforme[]>("/uniformes", { token }),
-  getOne: (id: number, token: string) => apiRequest<Uniforme>(`/uniformes/${id}`, { token }),
-  create: (data: Omit<Uniforme, "id_uniforme">, token: string) =>
-    apiRequest<Uniforme>("/uniformes", { method: "POST", body: data, token }),
-  update: (id: number, data: Partial<Uniforme>, token: string) =>
-    apiRequest<Uniforme>(`/uniformes/${id}`, { method: "PUT", body: data, token }),
-  delete: (id: number, token: string) => apiRequest<void>(`/uniformes/${id}`, { method: "DELETE", token }),
-}
-
-// Proveedor endpoints
-export const proveedorApi = {
-  getAll: (token: string) => apiRequest<Proveedor[]>("/proveedores", { token }),
-  getOne: (nit: number, token: string) => apiRequest<Proveedor>(`/proveedores/${nit}`, { token }),
-  create: (data: Proveedor, token: string) =>
-    apiRequest<Proveedor>("/proveedores", { method: "POST", body: data, token }),
-  update: (nit: number, data: Partial<Proveedor>, token: string) =>
-    apiRequest<Proveedor>(`/proveedores/${nit}`, { method: "PUT", body: data, token }),
-  delete: (nit: number, token: string) => apiRequest<void>(`/proveedores/${nit}`, { method: "DELETE", token }),
-}
-
-// Materia Prima endpoints
-export const materiaPrimaApi = {
-  getAll: (token: string) => apiRequest<MateriaPrima[]>("/materias_primas", { token }),
-  getOne: (cod: number, token: string) => apiRequest<MateriaPrima>(`/materias_primas/${cod}`, { token }),
-  create: (data: Omit<MateriaPrima, "cod_materia">, token: string) =>
-    apiRequest<MateriaPrima>("/materias_primas", { method: "POST", body: data, token }),
-  update: (cod: number, data: Partial<MateriaPrima>, token: string) =>
-    apiRequest<MateriaPrima>(`/materias_primas/${cod}`, { method: "PUT", body: data, token }),
-  delete: (cod: number, token: string) => apiRequest<void>(`/materias_primas/${cod}`, { method: "DELETE", token }),
-}
-
-// Pedido endpoints
-export const pedidoApi = {
-  getAll: (token: string) => apiRequest<Pedido[]>("/pedidos", { token }),
-  getOne: (numPedido: number, token: string) => apiRequest<Pedido>(`/pedidos/${numPedido}`, { token }),
-  create: (data: Omit<Pedido, "num_pedido">, token: string) =>
-    apiRequest<Pedido>("/pedidos", { method: "POST", body: data, token }),
-  update: (numPedido: number, data: Partial<Pedido>, token: string) =>
-    apiRequest<Pedido>(`/pedidos/${numPedido}`, { method: "PUT", body: data, token }),
-  delete: (numPedido: number, token: string) => apiRequest<void>(`/pedidos/${numPedido}`, { method: "DELETE", token }),
-}
-
-// Detalle Pedido endpoints
-export const detallePedidoApi = {
-  getAll: (token: string) => apiRequest<DetallePedido[]>("/detalle_pedidos", { token }),
-  getOne: (numPedido: number, codProducto: number, token: string) =>
-    apiRequest<DetallePedido>(`/detalle_pedidos/${numPedido}/${codProducto}`, { token }),
-  create: (data: DetallePedido, token: string) =>
-    apiRequest<DetallePedido>("/detalle_pedidos", { method: "POST", body: data, token }),
-  update: (numPedido: number, codProducto: number, data: Partial<DetallePedido>, token: string) =>
-    apiRequest<DetallePedido>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "PUT", body: data, token }),
-  delete: (numPedido: number, codProducto: number, token: string) =>
-    apiRequest<void>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "DELETE", token }),
-}
-
-// Factura endpoints
-export const facturaApi = {
-  getAll: (token: string) => apiRequest<Factura[]>("/facturas", { token }),
-  getOne: (id: number, token: string) => apiRequest<Factura>(`/facturas/${id}`, { token }),
-  create: (data: Omit<Factura, "num_factura">, token: string) =>
-    apiRequest<Factura>("/facturas", { method: "POST", body: data, token }),
-  update: (id: number, data: Partial<Factura>, token: string) =>
-    apiRequest<Factura>(`/facturas/${id}`, { method: "PUT", body: data, token }),
-  delete: (id: number, token: string) => apiRequest<void>(`/facturas/${id}`, { method: "DELETE", token }),
 }
 
 // Types
@@ -209,4 +113,100 @@ export interface Factura {
   fecha: string
   total: number
   num_pedido: number
+}
+
+export const api = {
+  // Admin
+  admins: {
+    login: (credentials: { username: string; password: string }) =>
+      apiRequest<{ token: string }>("/admin/login", { method: "POST", body: credentials, token: null }),
+    getAll: () => apiRequest<Admin[]>("/admin"),
+    getOne: (id: number) => apiRequest<Admin>(`/admin/${id}`),
+    create: (data: Omit<Admin, "id">) => apiRequest<Admin>("/admin", { method: "POST", body: data }),
+    update: (id: number, data: Partial<Admin>) => apiRequest<Admin>(`/admin/${id}`, { method: "PUT", body: data }),
+    delete: (id: number) => apiRequest<void>(`/admin/${id}`, { method: "DELETE" }),
+  },
+
+  // Cliente
+  clientes: {
+    getAll: () => apiRequest<Cliente[]>("/cliente"),
+    getOne: (documento: number) => apiRequest<Cliente>(`/cliente/${documento}`),
+    create: (data: Cliente) => apiRequest<Cliente>("/cliente", { method: "POST", body: data }),
+    update: (documento: number, data: Partial<Cliente>) =>
+      apiRequest<Cliente>(`/cliente/${documento}`, { method: "PUT", body: data }),
+    delete: (documento: number) => apiRequest<void>(`/cliente/${documento}`, { method: "DELETE" }),
+  },
+
+  // Colegio
+  colegios: {
+    getAll: () => apiRequest<Colegio[]>("/colegios"),
+    getOne: (id: number) => apiRequest<Colegio>(`/colegios/${id}`),
+    create: (data: Omit<Colegio, "id_colegio">) => apiRequest<Colegio>("/colegios", { method: "POST", body: data }),
+    update: (id: number, data: Partial<Colegio>) =>
+      apiRequest<Colegio>(`/colegios/${id}`, { method: "PUT", body: data }),
+    delete: (id: number) => apiRequest<void>(`/colegios/${id}`, { method: "DELETE" }),
+  },
+
+  // Uniforme
+  uniformes: {
+    getAll: () => apiRequest<Uniforme[]>("/uniformes"),
+    getOne: (id: number) => apiRequest<Uniforme>(`/uniformes/${id}`),
+    create: (data: Omit<Uniforme, "id_uniforme">) => apiRequest<Uniforme>("/uniformes", { method: "POST", body: data }),
+    update: (id: number, data: Partial<Uniforme>) =>
+      apiRequest<Uniforme>(`/uniformes/${id}`, { method: "PUT", body: data }),
+    delete: (id: number) => apiRequest<void>(`/uniformes/${id}`, { method: "DELETE" }),
+  },
+
+  // Proveedor
+  proveedores: {
+    getAll: () => apiRequest<Proveedor[]>("/proveedores"),
+    getOne: (nit: number) => apiRequest<Proveedor>(`/proveedores/${nit}`),
+    create: (data: Proveedor) => apiRequest<Proveedor>("/proveedores", { method: "POST", body: data }),
+    update: (nit: number, data: Partial<Proveedor>) =>
+      apiRequest<Proveedor>(`/proveedores/${nit}`, { method: "PUT", body: data }),
+    delete: (nit: number) => apiRequest<void>(`/proveedores/${nit}`, { method: "DELETE" }),
+  },
+
+  // Materia Prima
+  materiasPrimas: {
+    getAll: () => apiRequest<MateriaPrima[]>("/materias_primas"),
+    getOne: (cod: number) => apiRequest<MateriaPrima>(`/materias_primas/${cod}`),
+    create: (data: Omit<MateriaPrima, "cod_materia">) =>
+      apiRequest<MateriaPrima>("/materias_primas", { method: "POST", body: data }),
+    update: (cod: number, data: Partial<MateriaPrima>) =>
+      apiRequest<MateriaPrima>(`/materias_primas/${cod}`, { method: "PUT", body: data }),
+    delete: (cod: number) => apiRequest<void>(`/materias_primas/${cod}`, { method: "DELETE" }),
+  },
+
+  // Pedido
+  pedidos: {
+    getAll: () => apiRequest<Pedido[]>("/pedidos"),
+    getOne: (numPedido: number) => apiRequest<Pedido>(`/pedidos/${numPedido}`),
+    create: (data: Omit<Pedido, "num_pedido">) => apiRequest<Pedido>("/pedidos", { method: "POST", body: data }),
+    update: (numPedido: number, data: Partial<Pedido>) =>
+      apiRequest<Pedido>(`/pedidos/${numPedido}`, { method: "PUT", body: data }),
+    delete: (numPedido: number) => apiRequest<void>(`/pedidos/${numPedido}`, { method: "DELETE" }),
+  },
+
+  // Detalle Pedido
+  detallesPedido: {
+    getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
+    getOne: (numPedido: number, codProducto: number) =>
+      apiRequest<DetallePedido>(`/detalle_pedidos/${numPedido}/${codProducto}`),
+    create: (data: DetallePedido) => apiRequest<DetallePedido>("/detalle_pedidos", { method: "POST", body: data }),
+    update: (numPedido: number, codProducto: number, data: Partial<DetallePedido>) =>
+      apiRequest<DetallePedido>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "PUT", body: data }),
+    delete: (numPedido: number, codProducto: number) =>
+      apiRequest<void>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "DELETE" }),
+  },
+
+  // Factura
+  facturas: {
+    getAll: () => apiRequest<Factura[]>("/facturas"),
+    getOne: (id: number) => apiRequest<Factura>(`/facturas/${id}`),
+    create: (data: Omit<Factura, "num_factura">) => apiRequest<Factura>("/facturas", { method: "POST", body: data }),
+    update: (id: number, data: Partial<Factura>) =>
+      apiRequest<Factura>(`/facturas/${id}`, { method: "PUT", body: data }),
+    delete: (id: number) => apiRequest<void>(`/facturas/${id}`, { method: "DELETE" }),
+  },
 }

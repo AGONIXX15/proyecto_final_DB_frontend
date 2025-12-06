@@ -1,10 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { DataTable, type Column } from "@/components/data-table"
 import { EntityForm, type FormField } from "@/components/entity-form"
-import { mockColegios } from "@/lib/mock-data"
-import type { Colegio } from "@/lib/api"
+import { api, type Colegio } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
 
 const columns: Column<Colegio>[] = [
@@ -15,45 +14,77 @@ const columns: Column<Colegio>[] = [
 ]
 
 const formFields: FormField[] = [
-  { key: "id_colegio", label: "ID Colegio", type: "number", required: true },
   { key: "nombre", label: "Nombre", type: "text", required: true, placeholder: "Colegio ABC" },
   { key: "direccion", label: "Dirección", type: "text", required: true, placeholder: "Calle 100 #15-20" },
   { key: "telefono", label: "Teléfono", type: "text", required: true, placeholder: "601-555-1000" },
 ]
 
 export default function ColegiosPage() {
-  const [data, setData] = useState<Colegio[]>(mockColegios)
+  const [data, setData] = useState<Colegio[]>([])
+  const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Colegio | null>(null)
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const { toast } = useToast()
 
-  const handleAdd = () => {
-    setEditingItem(null)
-    setFormValues({ id_colegio: Math.max(...data.map((d) => d.id_colegio)) + 1 })
-    setFormOpen(true)
-  }
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const result = await api.colegios.getAll()
+        setData(result)
+      } catch (error) {
+        toast({ title: "Error al cargar datos", variant: "destructive" })
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadData()
+  }, [toast])
 
-  const handleEdit = (item: Colegio) => {
+  const handleAdd = useCallback(() => {
+    setEditingItem(null)
+    setFormValues({})
+    setFormOpen(true)
+  }, [])
+
+  const handleEdit = useCallback((item: Colegio) => {
     setEditingItem(item)
     setFormValues(item)
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleDelete = (item: Colegio) => {
-    setData(data.filter((d) => d.id_colegio !== item.id_colegio))
-    toast({ title: "Colegio eliminado", description: `Se eliminó ${item.nombre}` })
-  }
+  const handleDelete = useCallback(
+    async (item: Colegio) => {
+      try {
+        await api.colegios.delete(item.id_colegio)
+        setData((prev) => prev.filter((d) => d.id_colegio !== item.id_colegio))
+        toast({ title: "Colegio eliminado", description: `Se eliminó ${item.nombre}` })
+      } catch (error) {
+        toast({ title: "Error al eliminar", variant: "destructive" })
+      }
+    },
+    [toast],
+  )
 
-  const handleSubmit = () => {
-    if (editingItem) {
-      setData(data.map((d) => (d.id_colegio === editingItem.id_colegio ? (formValues as Colegio) : d)))
-      toast({ title: "Colegio actualizado" })
-    } else {
-      setData([...data, formValues as Colegio])
-      toast({ title: "Colegio creado" })
+  const handleSubmit = useCallback(async () => {
+    try {
+      if (editingItem) {
+        const updated = await api.colegios.update(editingItem.id_colegio, formValues as Colegio)
+        setData((prev) => prev.map((d) => (d.id_colegio === editingItem.id_colegio ? updated : d)))
+        toast({ title: "Colegio actualizado" })
+      } else {
+        const created = await api.colegios.create(formValues as Colegio)
+        setData((prev) => [...prev, created])
+        toast({ title: "Colegio creado" })
+      }
+      setFormOpen(false)
+    } catch (error) {
+      toast({ title: "Error al guardar", variant: "destructive" })
     }
-    setFormOpen(false)
+  }, [formValues, editingItem, toast])
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Cargando...</div>
   }
 
   return (

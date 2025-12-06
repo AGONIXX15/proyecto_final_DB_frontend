@@ -1,10 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { DataTable, type Column } from "@/components/data-table"
 import { EntityForm, type FormField } from "@/components/entity-form"
-import { mockProveedores } from "@/lib/mock-data"
-import type { Proveedor } from "@/lib/api"
+import { api, type Proveedor } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
 
 const columns: Column<Proveedor>[] = [
@@ -24,38 +23,71 @@ const formFields: FormField[] = [
 ]
 
 export default function ProveedoresPage() {
-  const [data, setData] = useState<Proveedor[]>(mockProveedores)
+  const [data, setData] = useState<Proveedor[]>([])
+  const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Proveedor | null>(null)
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const { toast } = useToast()
 
-  const handleAdd = () => {
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const result = await api.proveedores.getAll()
+        setData(result)
+      } catch (error) {
+        toast({ title: "Error al cargar datos", variant: "destructive" })
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadData()
+  }, [toast])
+
+  const handleAdd = useCallback(() => {
     setEditingItem(null)
     setFormValues({})
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleEdit = (item: Proveedor) => {
+  const handleEdit = useCallback((item: Proveedor) => {
     setEditingItem(item)
     setFormValues(item)
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleDelete = (item: Proveedor) => {
-    setData(data.filter((d) => d.nit !== item.nit))
-    toast({ title: "Proveedor eliminado" })
-  }
+  const handleDelete = useCallback(
+    async (item: Proveedor) => {
+      try {
+        await api.proveedores.delete(item.nit)
+        setData((prev) => prev.filter((d) => d.nit !== item.nit))
+        toast({ title: "Proveedor eliminado" })
+      } catch (error) {
+        toast({ title: "Error al eliminar", variant: "destructive" })
+      }
+    },
+    [toast],
+  )
 
-  const handleSubmit = () => {
-    if (editingItem) {
-      setData(data.map((d) => (d.nit === editingItem.nit ? (formValues as Proveedor) : d)))
-      toast({ title: "Proveedor actualizado" })
-    } else {
-      setData([...data, formValues as Proveedor])
-      toast({ title: "Proveedor creado" })
+  const handleSubmit = useCallback(async () => {
+    try {
+      if (editingItem) {
+        const updated = await api.proveedores.update(editingItem.nit, formValues as Proveedor)
+        setData((prev) => prev.map((d) => (d.nit === editingItem.nit ? updated : d)))
+        toast({ title: "Proveedor actualizado" })
+      } else {
+        const created = await api.proveedores.create(formValues as Proveedor)
+        setData((prev) => [...prev, created])
+        toast({ title: "Proveedor creado" })
+      }
+      setFormOpen(false)
+    } catch (error) {
+      toast({ title: "Error al guardar", variant: "destructive" })
     }
-    setFormOpen(false)
+  }, [formValues, editingItem, toast])
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Cargando...</div>
   }
 
   return (

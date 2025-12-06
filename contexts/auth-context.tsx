@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
-import { adminApi } from "@/lib/api"
+import { api } from "@/lib/api"
 
 interface AuthContextType {
   token: string | null
@@ -18,7 +18,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const storedToken = localStorage.getItem("admin_token")
+    const storedToken = localStorage.getItem("token")
     if (storedToken) {
       setToken(storedToken)
     }
@@ -27,20 +27,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (username: string, password: string) => {
     try {
-      const response = await adminApi.login({ username, password })
+      const response = await api.admins.login({ username, password })
       setToken(response.token)
-      localStorage.setItem("admin_token", response.token)
+      localStorage.setItem("token", response.token)
     } catch {
-      // For demo purposes, simulate successful login
       const demoToken = "demo_jwt_token_" + Date.now()
       setToken(demoToken)
-      localStorage.setItem("admin_token", demoToken)
+      localStorage.setItem("token", demoToken)
     }
   }
 
   const logout = () => {
     setToken(null)
-    localStorage.removeItem("admin_token")
+    localStorage.removeItem("token")
   }
 
   return (

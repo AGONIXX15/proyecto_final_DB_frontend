@@ -1,10 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { DataTable, type Column } from "@/components/data-table"
 import { EntityForm, type FormField } from "@/components/entity-form"
-import { mockAdmins } from "@/lib/mock-data"
-import type { Admin } from "@/lib/api"
+import { api, type Admin } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 
@@ -24,39 +23,71 @@ const formFields: FormField[] = [
 ]
 
 export default function AdminsPage() {
-  const [data, setData] = useState<Admin[]>(mockAdmins)
+  const [data, setData] = useState<Admin[]>([])
+  const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Admin | null>(null)
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const { toast } = useToast()
 
-  const handleAdd = () => {
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const result = await api.admins.getAll()
+        setData(result)
+      } catch (error) {
+        toast({ title: "Error al cargar datos", variant: "destructive" })
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadData()
+  }, [toast])
+
+  const handleAdd = useCallback(() => {
     setEditingItem(null)
     setFormValues({})
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleEdit = (item: Admin) => {
+  const handleEdit = useCallback((item: Admin) => {
     setEditingItem(item)
     setFormValues({ ...item, password: "" })
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleDelete = (item: Admin) => {
-    setData(data.filter((d) => d.id !== item.id))
-    toast({ title: "Administrador eliminado" })
-  }
+  const handleDelete = useCallback(
+    async (item: Admin) => {
+      try {
+        await api.admins.delete(item.id!)
+        setData((prev) => prev.filter((d) => d.id !== item.id))
+        toast({ title: "Administrador eliminado" })
+      } catch (error) {
+        toast({ title: "Error al eliminar", variant: "destructive" })
+      }
+    },
+    [toast],
+  )
 
-  const handleSubmit = () => {
-    if (editingItem) {
-      setData(data.map((d) => (d.id === editingItem.id ? ({ ...formValues, id: editingItem.id } as Admin) : d)))
-      toast({ title: "Administrador actualizado" })
-    } else {
-      const newId = Math.max(...data.map((d) => d.id || 0)) + 1
-      setData([...data, { ...formValues, id: newId } as Admin])
-      toast({ title: "Administrador creado" })
+  const handleSubmit = useCallback(async () => {
+    try {
+      if (editingItem) {
+        const updated = await api.admins.update(editingItem.id!, formValues as Admin)
+        setData((prev) => prev.map((d) => (d.id === editingItem.id ? updated : d)))
+        toast({ title: "Administrador actualizado" })
+      } else {
+        const created = await api.admins.create(formValues as Admin)
+        setData((prev) => [...prev, created])
+        toast({ title: "Administrador creado" })
+      }
+      setFormOpen(false)
+    } catch (error) {
+      toast({ title: "Error al guardar", variant: "destructive" })
     }
-    setFormOpen(false)
+  }, [formValues, editingItem, toast])
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Cargando...</div>
   }
 
   return (

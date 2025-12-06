@@ -1,34 +1,35 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useCallback } from "react"
 import { DataTable, type Column } from "@/components/data-table"
 import { EntityForm, type FormField } from "@/components/entity-form"
-import { getColegios, getUniformes } from "@/lib/api/dashboard"
-import { createUniforme, deleteUniforme, updateUniforme } from "@/lib/api/uniformes"
-import type { Uniforme, Colegio } from "@/lib/api"
+import { api, type Uniforme, type Colegio } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 
 export default function UniformesPage() {
   const [data, setData] = useState<Uniforme[]>([])
   const [colegios, setColegios] = useState<Colegio[]>([])
+  const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Uniforme | null>(null)
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const { toast } = useToast()
 
   useEffect(() => {
-    async function fetchData() {
+    const loadData = async () => {
       try {
-        const [colegiosData, uniformesData] = await Promise.all([getColegios(), getUniformes()])
+        const [colegiosData, uniformesData] = await Promise.all([api.colegios.getAll(), api.uniformes.getAll()])
         setColegios(colegiosData)
         setData(uniformesData)
-      } catch (error: any) {
-        toast({ title: "Error", description: "No se pudieron cargar los datos" })
+      } catch (error) {
+        toast({ title: "Error", description: "No se pudieron cargar los datos", variant: "destructive" })
+      } finally {
+        setLoading(false)
       }
     }
-    fetchData()
-  }, [])
+    loadData()
+  }, [toast])
 
   const columns: Column<Uniforme>[] = useMemo(
     () => [
@@ -81,44 +82,51 @@ export default function UniformesPage() {
     [colegios],
   )
 
-  const handleAdd = () => {
+  const handleAdd = useCallback(() => {
     setEditingItem(null)
-    setFormValues({ id_uniforme: data.length > 0 ? Math.max(...data.map((d) => d.id_uniforme)) + 1 : 1 })
+    setFormValues({})
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleEdit = (item: Uniforme) => {
+  const handleEdit = useCallback((item: Uniforme) => {
     setEditingItem(item)
     setFormValues({ ...item })
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleDelete = async (item: Uniforme) => {
-    try {
-      await deleteUniforme(item.id_uniforme)
-      setData(data.filter((d) => d.id_uniforme !== item.id_uniforme))
-      toast({ title: "Uniforme eliminado" })
-    } catch (error: any) {
-      toast({ title: "Error", description: "No se pudo eliminar" })
-    }
-  }
+  const handleDelete = useCallback(
+    async (item: Uniforme) => {
+      try {
+        await api.uniformes.delete(item.id_uniforme)
+        setData((prev) => prev.filter((d) => d.id_uniforme !== item.id_uniforme))
+        toast({ title: "Uniforme eliminado" })
+      } catch (error) {
+        toast({ title: "Error", description: "No se pudo eliminar", variant: "destructive" })
+      }
+    },
+    [toast],
+  )
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     try {
       const newItem = { ...formValues, id_colegio: Number(formValues.id_colegio) } as Uniforme
       if (editingItem) {
-        const updated = await updateUniforme(newItem)
-        setData(data.map((d) => (d.id_uniforme === editingItem.id_uniforme ? updated : d)))
+        const updated = await api.uniformes.update(editingItem.id_uniforme, newItem)
+        setData((prev) => prev.map((d) => (d.id_uniforme === editingItem.id_uniforme ? updated : d)))
         toast({ title: "Uniforme actualizado" })
       } else {
-        const created = await createUniforme(newItem)
-        setData([...data, created])
+        const created = await api.uniformes.create(newItem)
+        setData((prev) => [...prev, created])
         toast({ title: "Uniforme creado" })
       }
       setFormOpen(false)
-    } catch (error: any) {
-      toast({ title: "Error", description: "Error con la operación" })
+    } catch (error) {
+      toast({ title: "Error", description: "Error con la operación", variant: "destructive" })
     }
+  }, [formValues, editingItem, toast])
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Cargando...</div>
   }
 
   return (
@@ -131,16 +139,14 @@ export default function UniformesPage() {
         onAdd={handleAdd}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        searchKey="tipo_uniforme"
         getRowId={(item) => item.id_uniforme}
       />
       <EntityForm
         open={formOpen}
         onOpenChange={setFormOpen}
         title="Uniforme"
-        fields={formFields.map((f) => ({
-          ...f,
-          required: editingItem === null,
-        }))}
+        fields={formFields}
         values={formValues}
         onChange={(key, value) => setFormValues({ ...formValues, [key]: value })}
         onSubmit={handleSubmit}

@@ -1,10 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { DataTable, type Column } from "@/components/data-table"
 import { EntityForm, type FormField } from "@/components/entity-form"
-import { mockClientes } from "@/lib/mock-data"
-import type { Cliente } from "@/lib/api"
+import { api, type Cliente } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
 
 const columns: Column<Cliente>[] = [
@@ -22,38 +21,71 @@ const formFields: FormField[] = [
 ]
 
 export default function ClientesPage() {
-  const [data, setData] = useState<Cliente[]>(mockClientes)
+  const [data, setData] = useState<Cliente[]>([])
+  const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Cliente | null>(null)
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const { toast } = useToast()
 
-  const handleAdd = () => {
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const result = await api.clientes.getAll()
+        setData(result)
+      } catch (error) {
+        toast({ title: "Error al cargar datos", variant: "destructive" })
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadData()
+  }, [toast])
+
+  const handleAdd = useCallback(() => {
     setEditingItem(null)
     setFormValues({})
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleEdit = (item: Cliente) => {
+  const handleEdit = useCallback((item: Cliente) => {
     setEditingItem(item)
     setFormValues(item)
     setFormOpen(true)
-  }
+  }, [])
 
-  const handleDelete = (item: Cliente) => {
-    setData(data.filter((d) => d.documento !== item.documento))
-    toast({ title: "Cliente eliminado", description: `Se eliminó el cliente ${item.nombre}` })
-  }
+  const handleDelete = useCallback(
+    async (item: Cliente) => {
+      try {
+        await api.clientes.delete(item.documento)
+        setData((prev) => prev.filter((d) => d.documento !== item.documento))
+        toast({ title: "Cliente eliminado", description: `Se eliminó el cliente ${item.nombre}` })
+      } catch (error) {
+        toast({ title: "Error al eliminar", variant: "destructive" })
+      }
+    },
+    [toast],
+  )
 
-  const handleSubmit = () => {
-    if (editingItem) {
-      setData(data.map((d) => (d.documento === editingItem.documento ? (formValues as Cliente) : d)))
-      toast({ title: "Cliente actualizado", description: "Los cambios han sido guardados" })
-    } else {
-      setData([...data, formValues as Cliente])
-      toast({ title: "Cliente creado", description: "El cliente ha sido agregado exitosamente" })
+  const handleSubmit = useCallback(async () => {
+    try {
+      if (editingItem) {
+        const updated = await api.clientes.update(editingItem.documento, formValues as Cliente)
+        setData((prev) => prev.map((d) => (d.documento === editingItem.documento ? updated : d)))
+        toast({ title: "Cliente actualizado", description: "Los cambios han sido guardados" })
+      } else {
+        const created = await api.clientes.create(formValues as Cliente)
+        setData((prev) => [...prev, created])
+        toast({ title: "Cliente creado", description: "El cliente ha sido agregado exitosamente" })
+      }
+      setFormOpen(false)
+    } catch (error) {
+      toast({ title: "Error al guardar", variant: "destructive" })
     }
-    setFormOpen(false)
+  }, [formValues, editingItem, toast])
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Cargando...</div>
   }
 
   return (

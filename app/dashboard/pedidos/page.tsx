@@ -1,11 +1,17 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
-import { DataTable, type Column } from "@/components/data-table"
-import { EntityForm, type FormField } from "@/components/entity-form"
-import { api, type Pedido, type Cliente } from "@/lib/api"
-import { useToast } from "@/hooks/use-toast"
+import { useMemo } from "react"
+import { useCrudWithRelations } from "@/hooks/use-crud-with-relations"
+import { CrudPage } from "@/components/crud/crud-page"
+import { api } from "@/lib/api"
+import type { Pedido, Cliente } from "@/lib/types"
+import type { Column } from "@/components/crud/data-table"
+import type { FormField } from "@/components/crud/form-field-renderer"
 import { Badge } from "@/components/ui/badge"
+
+interface RelatedData {
+  clientes: Cliente[]
+}
 
 const statusColors: Record<string, string> = {
   Pendiente: "bg-warning/20 text-warning border-warning/30",
@@ -15,28 +21,14 @@ const statusColors: Record<string, string> = {
 }
 
 export default function PedidosPage() {
-  const [data, setData] = useState<Pedido[]>([])
-  const [clientes, setClientes] = useState<Cliente[]>([])
-  const [loading, setLoading] = useState(true)
-  const [formOpen, setFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<Pedido | null>(null)
-  const [formValues, setFormValues] = useState<Record<string, unknown>>({})
-  const { toast } = useToast()
+  const crud = useCrudWithRelations<Pedido, RelatedData>({
+    entityName: "Pedido",
+    api: api.pedidos,
+    getItemId: (item) => item.num_pedido,
+    relations: [{ key: "clientes", api: api.clientes }],
+  })
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [pedidosRes, clientesRes] = await Promise.all([api.pedidos.getAll(), api.clientes.getAll()])
-        setData(pedidosRes)
-        setClientes(clientesRes)
-      } catch (error) {
-        toast({ title: "Error al cargar datos", variant: "destructive" })
-      } finally {
-        setLoading(false)
-      }
-    }
-    loadData()
-  }, [toast])
+  const clientes = crud.relatedData.clientes || []
 
   const columns: Column<Pedido>[] = useMemo(
     () => [
@@ -91,7 +83,7 @@ export default function PedidosPage() {
         required: true,
         placeholder: "Buscar cliente...",
         searchSelectConfig: {
-          data: clientes,
+          data: clientes as unknown as Record<string, unknown>[],
           columns: [
             { key: "documento", header: "Documento" },
             { key: "nombre", header: "Nombre" },
@@ -108,76 +100,26 @@ export default function PedidosPage() {
     [clientes],
   )
 
-  const handleAdd = useCallback(() => {
-    setEditingItem(null)
-    setFormValues({})
-    setFormOpen(true)
-  }, [])
-
-  const handleEdit = useCallback((item: Pedido) => {
-    setEditingItem(item)
-    setFormValues({ ...item })
-    setFormOpen(true)
-  }, [])
-
-  const handleDelete = useCallback(
-    async (item: Pedido) => {
-      try {
-        await api.pedidos.delete(item.num_pedido)
-        setData((prev) => prev.filter((d) => d.num_pedido !== item.num_pedido))
-        toast({ title: "Pedido eliminado" })
-      } catch (error) {
-        toast({ title: "Error al eliminar", variant: "destructive" })
-      }
-    },
-    [toast],
-  )
-
-  const handleSubmit = useCallback(async () => {
-    try {
-      const newItem = formValues as Pedido
-      if (editingItem) {
-        const updated = await api.pedidos.update(editingItem.num_pedido, newItem)
-        setData((prev) => prev.map((d) => (d.num_pedido === editingItem.num_pedido ? updated : d)))
-        toast({ title: "Pedido actualizado" })
-      } else {
-        const created = await api.pedidos.create(newItem)
-        setData((prev) => [...prev, created])
-        toast({ title: "Pedido creado" })
-      }
-      setFormOpen(false)
-    } catch (error) {
-      toast({ title: "Error al guardar", variant: "destructive" })
-    }
-  }, [formValues, editingItem, toast])
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-64">Cargando...</div>
-  }
-
   return (
-    <>
-      <DataTable
-        data={data}
-        columns={columns}
-        title="Pedidos"
-        description="Gestiona los pedidos de clientes"
-        onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        searchKey="num_pedido"
-        getRowId={(item) => item.num_pedido}
-      />
-      <EntityForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        title="Pedido"
-        fields={formFields}
-        values={formValues}
-        onChange={(key, value) => setFormValues({ ...formValues, [key]: value })}
-        onSubmit={handleSubmit}
-        isEditing={!!editingItem}
-      />
-    </>
+    <CrudPage
+      data={crud.data}
+      loading={crud.loading}
+      title="Pedidos"
+      description="Gestiona los pedidos de clientes"
+      columns={columns}
+      formFields={formFields}
+      searchKey="num_pedido"
+      getRowId={(item) => item.num_pedido}
+      formOpen={crud.formOpen}
+      setFormOpen={crud.setFormOpen}
+      editingItem={crud.editingItem}
+      formValues={crud.formValues}
+      onLoad={crud.loadData}
+      onAdd={crud.handleAdd}
+      onEdit={crud.handleEdit}
+      onDelete={crud.handleDelete}
+      onSubmit={crud.handleSubmit}
+      onFormChange={crud.updateFormValue}
+    />
   )
 }

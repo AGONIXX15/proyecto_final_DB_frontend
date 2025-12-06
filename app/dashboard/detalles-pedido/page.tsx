@@ -1,17 +1,23 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { DataTable, type Column } from "@/components/data-table"
-import { EntityForm, type FormField } from "@/components/entity-form"
-import { api, type DetallePedido, type Pedido, type Uniforme, type Cliente } from "@/lib/api"
+import { DataTable, type Column } from "@/components/crud/data-table"
+import { EntityForm, type FormField } from "@/components/crud/entity-form"
+import { LoadingState } from "@/components/crud/loading-state"
+import { api } from "@/lib/api"
+import type { DetallePedido, Pedido, Uniforme, Cliente } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 
+interface RelatedData {
+  pedidos: Pedido[]
+  uniformes: Uniforme[]
+  clientes: Cliente[]
+}
+
 export default function DetallesPedidoPage() {
   const [data, setData] = useState<DetallePedido[]>([])
-  const [pedidos, setPedidos] = useState<Pedido[]>([])
-  const [uniformes, setUniformes] = useState<Uniforme[]>([])
-  const [clientes, setClientes] = useState<Cliente[]>([])
+  const [relatedData, setRelatedData] = useState<RelatedData>({ pedidos: [], uniformes: [], clientes: [] })
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<DetallePedido | null>(null)
@@ -28,9 +34,7 @@ export default function DetallesPedidoPage() {
           api.clientes.getAll(),
         ])
         setData(detallesRes)
-        setPedidos(pedidosRes)
-        setUniformes(uniformesRes)
-        setClientes(clientesRes)
+        setRelatedData({ pedidos: pedidosRes, uniformes: uniformesRes, clientes: clientesRes })
       } catch (error) {
         toast({ title: "Error al cargar datos", variant: "destructive" })
       } finally {
@@ -39,6 +43,17 @@ export default function DetallesPedidoPage() {
     }
     loadData()
   }, [toast])
+
+  const { pedidos, uniformes, clientes } = relatedData
+
+  const pedidosWithCliente = useMemo(
+    () =>
+      pedidos.map((p) => ({
+        ...p,
+        cliente_nombre: clientes.find((c) => c.documento === p.doc_cliente)?.nombre || "N/A",
+      })),
+    [pedidos, clientes],
+  )
 
   const columns: Column<DetallePedido>[] = useMemo(
     () => [
@@ -56,15 +71,6 @@ export default function DetallesPedidoPage() {
     [uniformes],
   )
 
-  const pedidosWithCliente = useMemo(
-    () =>
-      pedidos.map((p) => ({
-        ...p,
-        cliente_nombre: clientes.find((c) => c.documento === p.doc_cliente)?.nombre || "N/A",
-      })),
-    [pedidos, clientes],
-  )
-
   const formFields: FormField[] = useMemo(
     () => [
       {
@@ -74,7 +80,7 @@ export default function DetallesPedidoPage() {
         required: true,
         placeholder: "Buscar pedido...",
         searchSelectConfig: {
-          data: pedidosWithCliente,
+          data: pedidosWithCliente as unknown as Record<string, unknown>[],
           columns: [
             { key: "num_pedido", header: "# Pedido" },
             { key: "cliente_nombre", header: "Cliente" },
@@ -98,7 +104,7 @@ export default function DetallesPedidoPage() {
         required: true,
         placeholder: "Buscar uniforme...",
         searchSelectConfig: {
-          data: uniformes,
+          data: uniformes as unknown as Record<string, unknown>[],
           columns: [
             { key: "id_uniforme", header: "ID" },
             { key: "tipo_uniforme", header: "Tipo" },
@@ -167,9 +173,7 @@ export default function DetallesPedidoPage() {
     }
   }, [formValues, editingItem, toast])
 
-  if (loading) {
-    return <div className="flex items-center justify-center h-64">Cargando...</div>
-  }
+  if (loading) return <LoadingState />
 
   return (
     <>

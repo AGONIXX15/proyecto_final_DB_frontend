@@ -1,3 +1,15 @@
+import type {
+  Admin,
+  Cliente,
+  Colegio,
+  Uniforme,
+  Proveedor,
+  MateriaPrima,
+  Pedido,
+  DetallePedido,
+  Factura,
+} from "./types"
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
 
 function getToken(): string | null {
@@ -41,82 +53,7 @@ export async function apiRequest<T>(endpoint: string, options: RequestOptions = 
   return response.json()
 }
 
-// Types
-export interface Admin {
-  id?: number
-  username: string
-  password?: string
-}
-
-export interface Cliente {
-  documento: number
-  nombre: string
-  direccion: string
-  telefono: string
-}
-
-export interface Colegio {
-  id_colegio: number
-  nombre: string
-  direccion: string
-  telefono: string
-}
-
-export interface Uniforme {
-  id_uniforme: number
-  tipo_uniforme: string
-  color: string
-  tipo_tela: string
-  bordado: string
-  estampado: string
-  detalles: string
-  id_colegio: number
-}
-
-export interface Proveedor {
-  nit: number
-  nombre: string
-  direccion: string
-  telefono: string
-  nombre_contacto: string
-}
-
-export interface MateriaPrima {
-  cod_materia: number
-  tipo_materia: string
-  descripcion: string
-  cantidad_existencia: number
-  unidad_medida: string
-  nit_proveedor: number
-}
-
-export interface Pedido {
-  num_pedido: number
-  fecha_encargo: string
-  fecha_entrega: string
-  abono: number
-  estado: string
-  medidas: string
-  doc_cliente: number
-}
-
-export interface DetallePedido {
-  num_pedido: number
-  cod_producto: number
-  cantidad: number
-  medidas: string
-  observaciones: string
-}
-
-export interface Factura {
-  num_factura: number
-  fecha: string
-  total: number
-  num_pedido: number
-}
-
 export const api = {
-  // Admin
   admins: {
     login: (credentials: { username: string; password: string }) =>
       apiRequest<{ token: string }>("/admin/login", { method: "POST", body: credentials, token: null }),
@@ -127,7 +64,6 @@ export const api = {
     delete: (id: number) => apiRequest<void>(`/admin/${id}`, { method: "DELETE" }),
   },
 
-  // Cliente
   clientes: {
     getAll: () => apiRequest<Cliente[]>("/cliente"),
     getOne: (documento: number) => apiRequest<Cliente>(`/cliente/${documento}`),
@@ -137,7 +73,6 @@ export const api = {
     delete: (documento: number) => apiRequest<void>(`/cliente/${documento}`, { method: "DELETE" }),
   },
 
-  // Colegio
   colegios: {
     getAll: () => apiRequest<Colegio[]>("/colegios"),
     getOne: (id: number) => apiRequest<Colegio>(`/colegios/${id}`),
@@ -147,7 +82,6 @@ export const api = {
     delete: (id: number) => apiRequest<void>(`/colegios/${id}`, { method: "DELETE" }),
   },
 
-  // Uniforme
   uniformes: {
     getAll: () => apiRequest<Uniforme[]>("/uniformes"),
     getOne: (id: number) => apiRequest<Uniforme>(`/uniformes/${id}`),
@@ -157,7 +91,6 @@ export const api = {
     delete: (id: number) => apiRequest<void>(`/uniformes/${id}`, { method: "DELETE" }),
   },
 
-  // Proveedor
   proveedores: {
     getAll: () => apiRequest<Proveedor[]>("/proveedores"),
     getOne: (nit: number) => apiRequest<Proveedor>(`/proveedores/${nit}`),
@@ -167,7 +100,6 @@ export const api = {
     delete: (nit: number) => apiRequest<void>(`/proveedores/${nit}`, { method: "DELETE" }),
   },
 
-  // Materia Prima
   materiasPrimas: {
     getAll: () => apiRequest<MateriaPrima[]>("/materias_primas"),
     getOne: (cod: number) => apiRequest<MateriaPrima>(`/materias_primas/${cod}`),
@@ -178,7 +110,6 @@ export const api = {
     delete: (cod: number) => apiRequest<void>(`/materias_primas/${cod}`, { method: "DELETE" }),
   },
 
-  // Pedido
   pedidos: {
     getAll: () => apiRequest<Pedido[]>("/pedidos"),
     getOne: (numPedido: number) => apiRequest<Pedido>(`/pedidos/${numPedido}`),
@@ -188,7 +119,6 @@ export const api = {
     delete: (numPedido: number) => apiRequest<void>(`/pedidos/${numPedido}`, { method: "DELETE" }),
   },
 
-  // Detalle Pedido
   detallesPedido: {
     getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
     getOne: (numPedido: number, codProducto: number) =>
@@ -200,7 +130,6 @@ export const api = {
       apiRequest<void>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "DELETE" }),
   },
 
-  // Factura
   facturas: {
     getAll: () => apiRequest<Factura[]>("/facturas"),
     getOne: (id: number) => apiRequest<Factura>(`/facturas/${id}`),

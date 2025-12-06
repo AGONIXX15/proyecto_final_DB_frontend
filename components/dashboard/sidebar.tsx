@@ -1,0 +1,126 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Users,
+  School,
+  Shirt,
+  Truck,
+  Package,
+  ClipboardList,
+  FileText,
+  Receipt,
+  BarChart3,
+  LogOut,
+  X,
+  ChevronRight,
+  ShieldCheck,
+} from "lucide-react"
+
+const navigation = [
+  { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
+  { name: "Clientes", href: "/dashboard/clientes", icon: Users },
+  { name: "Colegios", href: "/dashboard/colegios", icon: School },
+  { name: "Uniformes", href: "/dashboard/uniformes", icon: Shirt },
+  { name: "Proveedores", href: "/dashboard/proveedores", icon: Truck },
+  { name: "Materias Primas", href: "/dashboard/materias-primas", icon: Package },
+  { name: "Pedidos", href: "/dashboard/pedidos", icon: ClipboardList },
+  { name: "Detalles Pedido", href: "/dashboard/detalles-pedido", icon: FileText },
+  { name: "Facturas", href: "/dashboard/facturas", icon: Receipt },
+  { name: "Administradores", href: "/dashboard/admins", icon: ShieldCheck },
+  { name: "Reportes", href: "/dashboard/reportes", icon: BarChart3 },
+]
+
+interface SidebarProps {
+  open: boolean
+  onClose: () => void
+  onLogout: () => void
+}
+
+export function Sidebar({ open, onClose, onLogout }: SidebarProps) {
+  const pathname = usePathname()
+
+  return (
+    <aside
+      className={cn(
+        "fixed inset-y-0 left-0 z-50 w-64 bg-sidebar transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:inset-auto",
+        open ? "translate-x-0" : "-translate-x-full",
+      )}
+    >
+      <div className="flex h-full flex-col">
+        <SidebarHeader onClose={onClose} />
+        <SidebarNav pathname={pathname} onItemClick={onClose} />
+        <SidebarFooter onLogout={onLogout} />
+      </div>
+    </aside>
+  )
+}
+
+function SidebarHeader({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="flex h-16 items-center justify-between px-4 border-b border-sidebar-border">
+      <div className="flex items-center gap-2">
+        <div className="w-8 h-8 bg-sidebar-primary rounded-lg flex items-center justify-center">
+          <Shirt className="w-4 h-4 text-sidebar-primary-foreground" />
+        </div>
+        <span className="font-semibold text-sidebar-foreground">Uniformes</span>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="lg:hidden text-sidebar-foreground hover:bg-sidebar-accent"
+        onClick={onClose}
+      >
+        <X className="h-5 w-5" />
+      </Button>
+    </div>
+  )
+}
+
+function SidebarNav({ pathname, onItemClick }: { pathname: string; onItemClick: () => void }) {
+  return (
+    <ScrollArea className="flex-1 py-4">
+      <nav className="space-y-1 px-2">
+        {navigation.map((item) => {
+          const isActive = pathname === item.href
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+              )}
+              onClick={onItemClick}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.name}
+              {isActive && <ChevronRight className="ml-auto h-4 w-4" />}
+            </Link>
+          )
+        })}
+      </nav>
+    </ScrollArea>
+  )
+}
+
+function SidebarFooter({ onLogout }: { onLogout: () => void }) {
+  return (
+    <div className="p-4 border-t border-sidebar-border">
+      <Button
+        variant="ghost"
+        className="w-full justify-start text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+        onClick={onLogout}
+      >
+        <LogOut className="mr-2 h-4 w-4" />
+        Cerrar Sesión
+      </Button>
+    </div>
+  )
+}

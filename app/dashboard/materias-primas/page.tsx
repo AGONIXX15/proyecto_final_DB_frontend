@@ -1,38 +1,27 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
-import { DataTable, type Column } from "@/components/data-table"
-import { EntityForm, type FormField } from "@/components/entity-form"
-import { api, type MateriaPrima, type Proveedor } from "@/lib/api"
-import { useToast } from "@/hooks/use-toast"
+import { useMemo } from "react"
+import { useCrudWithRelations } from "@/hooks/use-crud-with-relations"
+import { CrudPage } from "@/components/crud/crud-page"
+import { api } from "@/lib/api"
+import type { MateriaPrima, Proveedor } from "@/lib/types"
+import type { Column } from "@/components/crud/data-table"
+import type { FormField } from "@/components/crud/form-field-renderer"
 import { Badge } from "@/components/ui/badge"
 
-export default function MateriasPrimasPage() {
-  const [data, setData] = useState<MateriaPrima[]>([])
-  const [proveedores, setProveedores] = useState<Proveedor[]>([])
-  const [loading, setLoading] = useState(true)
-  const [formOpen, setFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<MateriaPrima | null>(null)
-  const [formValues, setFormValues] = useState<Record<string, unknown>>({})
-  const { toast } = useToast()
+interface RelatedData {
+  proveedores: Proveedor[]
+}
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [materiasPrimasRes, proveedoresRes] = await Promise.all([
-          api.materiasPrimas.getAll(),
-          api.proveedores.getAll(),
-        ])
-        setData(materiasPrimasRes)
-        setProveedores(proveedoresRes)
-      } catch (error) {
-        toast({ title: "Error al cargar datos", variant: "destructive" })
-      } finally {
-        setLoading(false)
-      }
-    }
-    loadData()
-  }, [toast])
+export default function MateriasPrimasPage() {
+  const crud = useCrudWithRelations<MateriaPrima, RelatedData>({
+    entityName: "Materia Prima",
+    api: api.materiasPrimas,
+    getItemId: (item) => item.cod_materia,
+    relations: [{ key: "proveedores", api: api.proveedores }],
+  })
+
+  const proveedores = crud.relatedData.proveedores || []
 
   const columns: Column<MateriaPrima>[] = useMemo(
     () => [
@@ -76,7 +65,7 @@ export default function MateriasPrimasPage() {
         required: true,
         placeholder: "Buscar proveedor...",
         searchSelectConfig: {
-          data: proveedores,
+          data: proveedores as unknown as Record<string, unknown>[],
           columns: [
             { key: "nit", header: "NIT" },
             { key: "nombre", header: "Nombre" },
@@ -93,76 +82,26 @@ export default function MateriasPrimasPage() {
     [proveedores],
   )
 
-  const handleAdd = useCallback(() => {
-    setEditingItem(null)
-    setFormValues({})
-    setFormOpen(true)
-  }, [])
-
-  const handleEdit = useCallback((item: MateriaPrima) => {
-    setEditingItem(item)
-    setFormValues({ ...item })
-    setFormOpen(true)
-  }, [])
-
-  const handleDelete = useCallback(
-    async (item: MateriaPrima) => {
-      try {
-        await api.materiasPrimas.delete(item.cod_materia)
-        setData((prev) => prev.filter((d) => d.cod_materia !== item.cod_materia))
-        toast({ title: "Materia prima eliminada" })
-      } catch (error) {
-        toast({ title: "Error al eliminar", variant: "destructive" })
-      }
-    },
-    [toast],
-  )
-
-  const handleSubmit = useCallback(async () => {
-    try {
-      const newItem = formValues as MateriaPrima
-      if (editingItem) {
-        const updated = await api.materiasPrimas.update(editingItem.cod_materia, newItem)
-        setData((prev) => prev.map((d) => (d.cod_materia === editingItem.cod_materia ? updated : d)))
-        toast({ title: "Materia prima actualizada" })
-      } else {
-        const created = await api.materiasPrimas.create(newItem)
-        setData((prev) => [...prev, created])
-        toast({ title: "Materia prima creada" })
-      }
-      setFormOpen(false)
-    } catch (error) {
-      toast({ title: "Error al guardar", variant: "destructive" })
-    }
-  }, [formValues, editingItem, toast])
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-64">Cargando...</div>
-  }
-
   return (
-    <>
-      <DataTable
-        data={data}
-        columns={columns}
-        title="Materias Primas"
-        description="Gestiona el inventario de materias primas"
-        onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        searchKey="tipo_materia"
-        getRowId={(item) => item.cod_materia}
-      />
-      <EntityForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        title="Materia Prima"
-        fields={formFields}
-        values={formValues}
-        onChange={(key, value) => setFormValues({ ...formValues, [key]: value })}
-        onSubmit={handleSubmit}
-        isEditing={!!editingItem}
-      />
-    </>
+    <CrudPage
+      data={crud.data}
+      loading={crud.loading}
+      title="Materias Primas"
+      description="Gestiona el inventario de materias primas"
+      columns={columns}
+      formFields={formFields}
+      searchKey="tipo_materia"
+      getRowId={(item) => item.cod_materia}
+      formOpen={crud.formOpen}
+      setFormOpen={crud.setFormOpen}
+      editingItem={crud.editingItem}
+      formValues={crud.formValues}
+      onLoad={crud.loadData}
+      onAdd={crud.handleAdd}
+      onEdit={crud.handleEdit}
+      onDelete={crud.handleDelete}
+      onSubmit={crud.handleSubmit}
+      onFormChange={crud.updateFormValue}
+    />
   )
 }

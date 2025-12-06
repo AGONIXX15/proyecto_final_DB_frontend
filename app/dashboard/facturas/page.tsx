@@ -1,52 +1,32 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
-import { DataTable, type Column } from "@/components/data-table"
-import { EntityForm, type FormField } from "@/components/entity-form"
-import { api, type Factura, type Pedido, type Cliente } from "@/lib/api"
-import { useToast } from "@/hooks/use-toast"
+import { useMemo } from "react"
+import { useCrudWithRelations } from "@/hooks/use-crud-with-relations"
+import { CrudPage } from "@/components/crud/crud-page"
+import { api } from "@/lib/api"
+import type { Factura, Pedido, Cliente } from "@/lib/types"
+import type { Column } from "@/components/crud/data-table"
+import type { FormField } from "@/components/crud/form-field-renderer"
 import { Badge } from "@/components/ui/badge"
 
-const columns: Column<Factura>[] = [
-  { key: "num_factura", header: "# Factura" },
-  { key: "fecha", header: "Fecha" },
-  {
-    key: "total",
-    header: "Total",
-    render: (item) => <span className="font-medium text-success">${item.total.toLocaleString()}</span>,
-  },
-  { key: "num_pedido", header: "# Pedido" },
-]
+interface RelatedData {
+  pedidos: Pedido[]
+  clientes: Cliente[]
+}
 
 export default function FacturasPage() {
-  const [data, setData] = useState<Factura[]>([])
-  const [pedidos, setPedidos] = useState<Pedido[]>([])
-  const [clientes, setClientes] = useState<Cliente[]>([])
-  const [loading, setLoading] = useState(true)
-  const [formOpen, setFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<Factura | null>(null)
-  const [formValues, setFormValues] = useState<Record<string, unknown>>({})
-  const { toast } = useToast()
+  const crud = useCrudWithRelations<Factura, RelatedData>({
+    entityName: "Factura",
+    api: api.facturas,
+    getItemId: (item) => item.num_factura,
+    relations: [
+      { key: "pedidos", api: api.pedidos },
+      { key: "clientes", api: api.clientes },
+    ],
+  })
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [facturasRes, pedidosRes, clientesRes] = await Promise.all([
-          api.facturas.getAll(),
-          api.pedidos.getAll(),
-          api.clientes.getAll(),
-        ])
-        setData(facturasRes)
-        setPedidos(pedidosRes)
-        setClientes(clientesRes)
-      } catch (error) {
-        toast({ title: "Error al cargar datos", variant: "destructive" })
-      } finally {
-        setLoading(false)
-      }
-    }
-    loadData()
-  }, [toast])
+  const pedidos = crud.relatedData.pedidos || []
+  const clientes = crud.relatedData.clientes || []
 
   const pedidosWithCliente = useMemo(
     () =>
@@ -56,6 +36,17 @@ export default function FacturasPage() {
       })),
     [pedidos, clientes],
   )
+
+  const columns: Column<Factura>[] = [
+    { key: "num_factura", header: "# Factura" },
+    { key: "fecha", header: "Fecha" },
+    {
+      key: "total",
+      header: "Total",
+      render: (item) => <span className="font-medium text-success">${item.total.toLocaleString()}</span>,
+    },
+    { key: "num_pedido", header: "# Pedido" },
+  ]
 
   const formFields: FormField[] = useMemo(
     () => [
@@ -68,7 +59,7 @@ export default function FacturasPage() {
         required: true,
         placeholder: "Buscar pedido...",
         searchSelectConfig: {
-          data: pedidosWithCliente,
+          data: pedidosWithCliente as unknown as Record<string, unknown>[],
           columns: [
             { key: "num_pedido", header: "# Pedido" },
             { key: "cliente_nombre", header: "Cliente" },
@@ -89,76 +80,26 @@ export default function FacturasPage() {
     [pedidosWithCliente],
   )
 
-  const handleAdd = useCallback(() => {
-    setEditingItem(null)
-    setFormValues({})
-    setFormOpen(true)
-  }, [])
-
-  const handleEdit = useCallback((item: Factura) => {
-    setEditingItem(item)
-    setFormValues({ ...item })
-    setFormOpen(true)
-  }, [])
-
-  const handleDelete = useCallback(
-    async (item: Factura) => {
-      try {
-        await api.facturas.delete(item.num_factura)
-        setData((prev) => prev.filter((d) => d.num_factura !== item.num_factura))
-        toast({ title: "Factura eliminada" })
-      } catch (error) {
-        toast({ title: "Error al eliminar", variant: "destructive" })
-      }
-    },
-    [toast],
-  )
-
-  const handleSubmit = useCallback(async () => {
-    try {
-      const newItem = formValues as Factura
-      if (editingItem) {
-        const updated = await api.facturas.update(editingItem.num_factura, newItem)
-        setData((prev) => prev.map((d) => (d.num_factura === editingItem.num_factura ? updated : d)))
-        toast({ title: "Factura actualizada" })
-      } else {
-        const created = await api.facturas.create(newItem)
-        setData((prev) => [...prev, created])
-        toast({ title: "Factura creada" })
-      }
-      setFormOpen(false)
-    } catch (error) {
-      toast({ title: "Error al guardar", variant: "destructive" })
-    }
-  }, [formValues, editingItem, toast])
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-64">Cargando...</div>
-  }
-
   return (
-    <>
-      <DataTable
-        data={data}
-        columns={columns}
-        title="Facturas"
-        description="Gestiona las facturas generadas"
-        onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        searchKey="num_factura"
-        getRowId={(item) => item.num_factura}
-      />
-      <EntityForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        title="Factura"
-        fields={formFields}
-        values={formValues}
-        onChange={(key, value) => setFormValues({ ...formValues, [key]: value })}
-        onSubmit={handleSubmit}
-        isEditing={!!editingItem}
-      />
-    </>
+    <CrudPage
+      data={crud.data}
+      loading={crud.loading}
+      title="Facturas"
+      description="Gestiona las facturas generadas"
+      columns={columns}
+      formFields={formFields}
+      searchKey="num_factura"
+      getRowId={(item) => item.num_factura}
+      formOpen={crud.formOpen}
+      setFormOpen={crud.setFormOpen}
+      editingItem={crud.editingItem}
+      formValues={crud.formValues}
+      onLoad={crud.loadData}
+      onAdd={crud.handleAdd}
+      onEdit={crud.handleEdit}
+      onDelete={crud.handleDelete}
+      onSubmit={crud.handleSubmit}
+      onFormChange={crud.updateFormValue}
+    />
   )
 }

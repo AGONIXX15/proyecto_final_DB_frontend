@@ -54,7 +54,6 @@ export interface Pedido {
   fecha_entrega: string
   abono: number
   estado: string
-  medidas: string
   doc_cliente: number
 }
 
@@ -73,7 +72,6 @@ export interface Factura {
   num_pedido: number
 }
 
-// Generic types for CRUD operations
 export interface CrudApi<T, ID = number> {
   getAll: () => Promise<T[]>
   getOne: (id: ID) => Promise<T>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import { useToast } from "@/hooks/use-toast"
 
 interface RelationConfig<R> {
@@ -34,16 +34,26 @@ export function useCrudWithRelations<T, R extends Record<string, unknown>>({
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const { toast } = useToast()
 
+  const apiRef = useRef(api)
+  const relationsRef = useRef(relations)
+
+  useEffect(() => {
+    apiRef.current = api
+    relationsRef.current = relations
+  }, [api, relations])
+
   const loadData = useCallback(async () => {
     try {
       setLoading(true)
-      const promises = [api.getAll(), ...relations.map((r) => r.api.getAll())]
+      const currentApi = apiRef.current
+      const currentRelations = relationsRef.current
+      const promises = [currentApi.getAll(), ...currentRelations.map((r) => r.api.getAll())]
       const results = await Promise.all(promises)
 
       setData(results[0] as T[])
 
-      const related = {} as R
-      relations.forEach((r, index) => {
+      const related: R = {} as R
+      currentRelations.forEach((r, index) => {
         ;(related as Record<string, unknown>)[r.key] = results[index + 1]
       })
       setRelatedData(related)
@@ -52,7 +62,7 @@ export function useCrudWithRelations<T, R extends Record<string, unknown>>({
     } finally {
       setLoading(false)
     }
-  }, [api, relations, toast])
+  }, [toast]) 
 
   useEffect(() => {
     loadData()

@@ -9,6 +9,8 @@ import {
   mockProveedores,
   mockMateriasPrimas,
 } from "@/lib/mock-data"
+
+import { api } from "@/lib/api"
 import { Users, School, ClipboardList, Truck, Package, TrendingUp, AlertCircle } from "lucide-react"
 
 export default function DashboardPage() {

@@ -101,13 +101,13 @@ export const api = {
   },
 
   materiasPrimas: {
-    getAll: () => apiRequest<MateriaPrima[]>("/materias_primas"),
-    getOne: (cod: number) => apiRequest<MateriaPrima>(`/materias_primas/${cod}`),
+    getAll: () => apiRequest<MateriaPrima[]>("/materias-primas"),
+    getOne: (cod: number) => apiRequest<MateriaPrima>(`/materias-primas/${cod}`),
     create: (data: Omit<MateriaPrima, "cod_materia">) =>
-      apiRequest<MateriaPrima>("/materias_primas", { method: "POST", body: data }),
+      apiRequest<MateriaPrima>("/materias-primas", { method: "POST", body: data }),
     update: (cod: number, data: Partial<MateriaPrima>) =>
-      apiRequest<MateriaPrima>(`/materias_primas/${cod}`, { method: "PUT", body: data }),
-    delete: (cod: number) => apiRequest<void>(`/materias_primas/${cod}`, { method: "DELETE" }),
+      apiRequest<MateriaPrima>(`/materias-primas/${cod}`, { method: "PUT", body: data }),
+    delete: (cod: number) => apiRequest<void>(`/materias-primas/${cod}`, { method: "DELETE" }),
   },
 
   pedidos: {

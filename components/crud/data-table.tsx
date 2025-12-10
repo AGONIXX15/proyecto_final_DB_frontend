@@ -74,8 +74,8 @@ export function DataTable<T>({
             {filteredData.length === 0 ? (
               <DataTableEmptyRow colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} />
             ) : (
-              filteredData.map((item) => (
-                <TableRow key={getRowId(item)}>
+              filteredData.map((item, index) => (
+                <TableRow key={getRowId(item) ?? `row-${index}`}>
                   {columns.map((column) => (
                     <TableCell key={String(column.key)}>
                       {column.render ? column.render(item) : String(item[column.key as keyof T] ?? "")}

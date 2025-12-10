@@ -94,12 +94,12 @@ export const api = {
   },
 
   productos: {
-    getAll: () => apiRequest<Producto[]>("/productos"),
-    getOne: (id: number) => apiRequest<Producto>(`/productos/${id}`),
-    create: (data: Omit<Producto, "id_producto">) => apiRequest<Producto>("/productos", { method: "POST", body: data }),
+    getAll: () => apiRequest<Producto[]>("/producto-terminado"),
+    getOne: (id: number) => apiRequest<Producto>(`/producto-terminado/${id}`),
+    create: (data: Omit<Producto, "id_producto">) => apiRequest<Producto>("/producto-terminado", { method: "POST", body: data }),
     update: (id: number, data: Partial<Producto>) =>
-      apiRequest<Producto>(`/productos/${id}`, { method: "PUT", body: data }),
-    delete: (id: number) => apiRequest<void>(`/productos/${id}`, { method: "DELETE" }),
+      apiRequest<Producto>(`/producto-terminado/${id}`, { method: "PUT", body: data }),
+    delete: (id: number) => apiRequest<void>(`/producto-terminado/${id}`, { method: "DELETE" }),
   },
 
   proveedores: {
@@ -144,7 +144,7 @@ export const api = {
   },
 
   detallesPedido: {
-    getAll: () => apiRequest<DetallePedido[]>("/detalles-pedido"),
-    getByPedido: (numPedido: number) => apiRequest<DetallePedido[]>(`/detalles-pedido/pedido/${numPedido}`),
+    getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
+    getByPedido: (numPedido: number) => apiRequest<DetallePedido[]>(`/detalle_pedidos/pedido/${numPedido}`),
   },
 }

@@ -40,18 +40,28 @@ export function DataTable<T>({
   const [searchTerm, setSearchTerm] = useState("")
   const [deleteItem, setDeleteItem] = useState<T | null>(null)
 
+  const safeData = data ?? []
+
   const filteredData = searchKey
-    ? data.filter((item) => {
+    ? safeData.filter((item) => {
         const value = item[searchKey as keyof T]
         return String(value).toLowerCase().includes(searchTerm.toLowerCase())
       })
-    : data
+    : safeData
 
   const handleDeleteConfirm = () => {
     if (deleteItem && onDelete) {
       onDelete(deleteItem)
       setDeleteItem(null)
     }
+  }
+
+  const getUniqueKey = (item: T, index: number): string => {
+    const rowId = getRowId(item)
+    if (rowId !== undefined && rowId !== null && rowId !== "") {
+      return String(rowId)
+    }
+    return `temp-row-${index}-${Date.now()}`
   }
 
   return (
@@ -75,7 +85,7 @@ export function DataTable<T>({
               <DataTableEmptyRow colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} />
             ) : (
               filteredData.map((item, index) => (
-                <TableRow key={getRowId(item) ?? `row-${index}`}>
+                <TableRow key={getUniqueKey(item, index)}>
                   {columns.map((column) => (
                     <TableCell key={String(column.key)}>
                       {column.render ? column.render(item) : String(item[column.key as keyof T] ?? "")}

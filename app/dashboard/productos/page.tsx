@@ -1,32 +1,40 @@
 "use client"
 
+import { useCrud } from "@/hooks/use-crud"
 import { CrudPage } from "@/components/crud/crud-page"
 import { api } from "@/lib/api"
 import type { Producto } from "@/lib/types"
-import type { ColumnConfig, FieldConfig } from "@/components/crud/types"
+import type { Column } from "@/components/crud/data-table"
+import type { FormField } from "@/components/crud/entity-form"
 import { Badge } from "@/components/ui/badge"
 
-const columns: ColumnConfig[] = [
+const columns: Column<Producto>[] = [
   { key: "id_producto", header: "ID" },
   { key: "nombre", header: "Nombre" },
   { key: "descripcion", header: "Descripción" },
-  { key: "precio", header: "Precio", render: (value) => `$${Number(value).toLocaleString("es-CO")}` },
+  {
+    key: "precio",
+    header: "Precio",
+    render: (item) => `$${Number(item.precio ?? 0).toLocaleString("es-CO")}`,
+  },
   { key: "categoria", header: "Categoría" },
   {
     key: "sexo",
     header: "Sexo",
-    render: (value) => (
-      <Badge variant={value === "M" ? "default" : "secondary"}>{value === "M" ? "Masculino" : "Femenino"}</Badge>
+    render: (item) => (
+      <Badge variant={item.sexo === "M" ? "default" : "secondary"}>
+        {item.sexo === "M" ? "Masculino" : "Femenino"}
+      </Badge>
     ),
   },
 ]
 
-const formFields: FieldConfig[] = [
-  { name: "nombre", label: "Nombre", type: "text", required: true },
-  { name: "descripcion", label: "Descripción", type: "textarea", required: true },
-  { name: "precio", label: "Precio", type: "currency", required: true },
+const formFields: FormField[] = [
+  { key: "nombre", label: "Nombre", type: "text", required: true },
+  { key: "descripcion", label: "Descripción", type: "textarea", required: true },
+  { key: "precio", label: "Precio", type: "currency", required: true },
   {
-    name: "categoria",
+    key: "categoria",
     label: "Categoría",
     type: "select",
     required: true,
@@ -39,7 +47,7 @@ const formFields: FieldConfig[] = [
     ],
   },
   {
-    name: "sexo",
+    key: "sexo",
     label: "Sexo",
     type: "select",
     required: true,
@@ -50,15 +58,35 @@ const formFields: FieldConfig[] = [
   },
 ]
 
+const getRowId = (item: Producto) => item.id_producto
+
 export default function ProductosPage() {
+  const crud = useCrud<Producto>({
+    entityName: "Producto",
+    api: api.productos,
+    getItemId: getRowId,
+  })
+
   return (
-    <CrudPage<Producto>
+    <CrudPage
+      data={crud.data}
+      loading={crud.loading}
       title="Productos"
-      entityName="Producto"
+      description="Gestiona los productos disponibles"
       columns={columns}
       formFields={formFields}
-      api={api.productos}
-      getRowId={(item) => item.id_producto}
+      searchKey="nombre"
+      getRowId={getRowId}
+      formOpen={crud.formOpen}
+      setFormOpen={crud.setFormOpen}
+      editingItem={crud.editingItem}
+      formValues={crud.formValues}
+      onLoad={crud.loadData}
+      onAdd={crud.handleAdd}
+      onEdit={crud.handleEdit}
+      onDelete={crud.handleDelete}
+      onSubmit={crud.handleSubmit}
+      onFormChange={crud.updateFormValue}
     />
   )
 }

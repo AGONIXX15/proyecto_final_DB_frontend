@@ -41,6 +41,11 @@ interface PedidoFormDialogProps {
   editingDetalles?: DetallePedido[]
 }
 
+const handleNumericInput = (value: string): string => {
+  // Permitir solo números y un punto decimal
+  return value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
+}
+
 export function PedidoFormDialog({
   open,
   onOpenChange,
@@ -56,7 +61,7 @@ export function PedidoFormDialog({
   const [clienteSearch, setClienteSearch] = useState("")
   const [fechaEncargo, setFechaEncargo] = useState("")
   const [fechaEntrega, setFechaEntrega] = useState("")
-  const [abono, setAbono] = useState(0)
+  const [abono, setAbono] = useState("")
   const [estado, setEstado] = useState("Pendiente")
   const [detalles, setDetalles] = useState<DetalleItem[]>([])
 
@@ -67,7 +72,7 @@ export function PedidoFormDialog({
         setClienteId(editingPedido.doc_cliente)
         setFechaEncargo(editingPedido.fecha_encargo)
         setFechaEntrega(editingPedido.fecha_entrega)
-        setAbono(editingPedido.abono)
+        setAbono(String(editingPedido.abono || ""))
         setEstado(editingPedido.estado)
 
         if (editingDetalles && editingDetalles.length > 0) {
@@ -96,7 +101,7 @@ export function PedidoFormDialog({
         setClienteSearch("")
         setFechaEncargo(new Date().toISOString().split("T")[0])
         setFechaEntrega("")
-        setAbono(0)
+        setAbono("")
         setEstado("Pendiente")
         setDetalles([])
       }
@@ -175,7 +180,7 @@ export function PedidoFormDialog({
           doc_cliente: clienteId,
           fecha_encargo: fechaEncargo,
           fecha_entrega: fechaEntrega,
-          abono,
+          abono: Number.parseFloat(abono) || 0,
           estado,
         },
         detalles: detalles.map((d) => ({
@@ -202,6 +207,8 @@ export function PedidoFormDialog({
     (c) =>
       c.nombre.toLowerCase().includes(clienteSearch.toLowerCase()) || c.documento.toString().includes(clienteSearch),
   )
+
+  const abonoNumerico = Number.parseFloat(abono) || 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -300,15 +307,15 @@ export function PedidoFormDialog({
                 />
               </div>
 
-              {/* Abono y Estado */}
               <div className="space-y-2">
                 <Label htmlFor="abono">Abono</Label>
                 <Input
                   id="abono"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={abono}
-                  onChange={(e) => setAbono(Number(e.target.value))}
-                  min={0}
+                  onChange={(e) => setAbono(handleNumericInput(e.target.value))}
+                  placeholder="0"
                 />
               </div>
 
@@ -428,25 +435,31 @@ export function PedidoFormDialog({
                         )}
                       </div>
 
-                      {/* Cantidad */}
                       <div>
                         <Label>Cantidad *</Label>
                         <Input
-                          type="number"
-                          value={detalle.cantidad}
-                          onChange={(e) => handleDetalleChange(index, "cantidad", Number(e.target.value))}
-                          min={1}
+                          type="text"
+                          inputMode="numeric"
+                          value={detalle.cantidad || ""}
+                          onChange={(e) => {
+                            const value = e.target.value.replace(/[^0-9]/g, "")
+                            handleDetalleChange(index, "cantidad", Number.parseInt(value) || 0)
+                          }}
+                          placeholder="1"
                         />
                       </div>
 
-                      {/* Precio Unidad */}
                       <div>
                         <Label>Precio Unidad</Label>
                         <Input
-                          type="number"
-                          value={detalle.precio_unidad}
-                          onChange={(e) => handleDetalleChange(index, "precio_unidad", Number(e.target.value))}
-                          min={0}
+                          type="text"
+                          inputMode="decimal"
+                          value={detalle.precio_unidad || ""}
+                          onChange={(e) => {
+                            const value = handleNumericInput(e.target.value)
+                            handleDetalleChange(index, "precio_unidad", Number.parseFloat(value) || 0)
+                          }}
+                          placeholder="0"
                         />
                       </div>
 
@@ -493,9 +506,9 @@ export function PedidoFormDialog({
                 <div className="text-right">
                   <p className="text-sm text-muted-foreground">Total estimado</p>
                   <p className="text-2xl font-bold">${calcularTotal().toLocaleString()}</p>
-                  {abono > 0 && (
+                  {abonoNumerico > 0 && (
                     <p className="text-sm text-muted-foreground">
-                      Saldo: ${(calcularTotal() - abono).toLocaleString()}
+                      Saldo: ${(calcularTotal() - abonoNumerico).toLocaleString()}
                     </p>
                   )}
                 </div>

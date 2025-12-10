@@ -38,6 +38,7 @@ export interface Producto {
   descripcion: string
   precio: number
   categoria: string
+  sexo: "M" | "F" // Agregué campo sexo
 }
 
 export interface Proveedor {

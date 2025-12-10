@@ -8,7 +8,7 @@ import { SearchTableSelect, type SearchColumn } from "@/components/crud/search-t
 export interface FormField {
   key: string
   label: string
-  type: "text" | "number" | "date" | "select" | "textarea" | "search-select"
+  type: "text" | "number" | "date" | "select" | "textarea" | "search-select" | "currency"
   placeholder?: string
   required?: boolean
   options?: { value: string; label: string }[]
@@ -72,12 +72,43 @@ export function FormFieldRenderer({ field, value, onChange }: FormFieldRendererP
           required={field.required}
           disabled={field.disabled}
         />
+      ) : field.type === "currency" ? (
+        <Input
+          id={field.key}
+          type="text"
+          inputMode="decimal"
+          value={value === 0 || value === "" ? "" : String(value ?? "")}
+          onChange={(e) => {
+            const val = e.target.value
+            // Permitir vacío, números y un punto decimal
+            if (val === "" || /^\d*\.?\d*$/.test(val)) {
+              onChange(val === "" ? "" : val)
+            }
+          }}
+          onBlur={(e) => {
+            // Al perder el foco, convertir a número
+            const val = e.target.value
+            if (val !== "") {
+              onChange(Number.parseFloat(val) || 0)
+            }
+          }}
+          placeholder={field.placeholder || "0.00"}
+          required={field.required}
+          disabled={field.disabled}
+        />
       ) : (
         <Input
           id={field.key}
           type={field.type}
-          value={String(value ?? "")}
-          onChange={(e) => onChange(field.type === "number" ? Number(e.target.value) : e.target.value)}
+          value={field.type === "number" ? (value === 0 ? "" : String(value ?? "")) : String(value ?? "")}
+          onChange={(e) => {
+            if (field.type === "number") {
+              const val = e.target.value
+              onChange(val === "" ? 0 : Number(val))
+            } else {
+              onChange(e.target.value)
+            }
+          }}
           placeholder={field.placeholder}
           required={field.required}
           disabled={field.disabled}

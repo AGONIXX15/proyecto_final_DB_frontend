@@ -3,6 +3,7 @@ import type {
   Cliente,
   Colegio,
   Uniforme,
+  Producto,
   Proveedor,
   MateriaPrima,
   Pedido,
@@ -89,6 +90,15 @@ export const api = {
     update: (id: number, data: Partial<Uniforme>) =>
       apiRequest<Uniforme>(`/uniformes/${id}`, { method: "PUT", body: data }),
     delete: (id: number) => apiRequest<void>(`/uniformes/${id}`, { method: "DELETE" }),
+  },
+
+  productos: {
+    getAll: () => apiRequest<Producto[]>("/productos"),
+    getOne: (id: number) => apiRequest<Producto>(`/productos/${id}`),
+    create: (data: Omit<Producto, "id_producto">) => apiRequest<Producto>("/productos", { method: "POST", body: data }),
+    update: (id: number, data: Partial<Producto>) =>
+      apiRequest<Producto>(`/productos/${id}`, { method: "PUT", body: data }),
+    delete: (id: number) => apiRequest<void>(`/productos/${id}`, { method: "DELETE" }),
   },
 
   proveedores: {

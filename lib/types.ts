@@ -4,6 +4,7 @@ export interface Admin {
   id?: number
   username: string
   password?: string
+  rol?: "admin" | "vendedor"
 }
 
 export interface Cliente {
@@ -29,6 +30,14 @@ export interface Uniforme {
   estampado: string
   detalles: string
   id_colegio: number
+}
+
+export interface Producto {
+  id_producto: number
+  nombre: string
+  descripcion: string
+  precio: number
+  categoria: string
 }
 
 export interface Proveedor {
@@ -60,6 +69,7 @@ export interface Pedido {
 export interface DetallePedido {
   num_pedido: number
   cod_producto: number
+  tipo_producto: "uniforme" | "producto" // Relación polimórfica
   cantidad: number
   medidas: string
   observaciones: string

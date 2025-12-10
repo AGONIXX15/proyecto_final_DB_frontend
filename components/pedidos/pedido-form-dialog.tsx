@@ -14,16 +14,18 @@ import {
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SearchTableSelect } from "@/components/crud/search-table-select"
-import { Plus, Trash2, Package } from "lucide-react"
-import type { Cliente, Uniforme, DetallePedido, Pedido } from "@/lib/types"
+import { Trash2, Package, Shirt, ShoppingBag } from "lucide-react"
+import type { Cliente, Uniforme, Producto, DetallePedido, Pedido } from "@/lib/types"
 
 interface DetalleItem {
   cod_producto: number
+  tipo_producto: "uniforme" | "producto"
   cantidad: number
   medidas: string
   observaciones: string
   precio_unidad: number
   uniforme?: Uniforme
+  producto?: Producto
 }
 
 interface PedidoFormDialogProps {
@@ -35,6 +37,7 @@ interface PedidoFormDialogProps {
   }) => Promise<void>
   clientes: Cliente[]
   uniformes: Uniforme[]
+  productos: Producto[] // Nuevo prop
   editingPedido?: Pedido | null
   editingDetalles?: DetallePedido[]
 }
@@ -45,6 +48,7 @@ export function PedidoFormDialog({
   onSubmit,
   clientes,
   uniformes,
+  productos,
   editingPedido,
   editingDetalles,
 }: PedidoFormDialogProps) {
@@ -70,11 +74,15 @@ export function PedidoFormDialog({
           setDetalles(
             editingDetalles.map((d) => ({
               cod_producto: d.cod_producto,
+              tipo_producto: d.tipo_producto || "uniforme",
               cantidad: d.cantidad,
               medidas: d.medidas,
               observaciones: d.observaciones,
               precio_unidad: d.precio_unidad || 0,
-              uniforme: uniformes.find((u) => u.id_uniforme === d.cod_producto),
+              uniforme:
+                d.tipo_producto === "uniforme" ? uniformes.find((u) => u.id_uniforme === d.cod_producto) : undefined,
+              producto:
+                d.tipo_producto === "producto" ? productos.find((p) => p.id_producto === d.cod_producto) : undefined,
             })),
           )
         } else {
@@ -90,13 +98,14 @@ export function PedidoFormDialog({
         setDetalles([])
       }
     }
-  }, [open, editingPedido, editingDetalles, uniformes])
+  }, [open, editingPedido, editingDetalles, uniformes, productos])
 
-  const handleAddDetalle = () => {
+  const handleAddDetalle = (tipo: "uniforme" | "producto") => {
     setDetalles([
       ...detalles,
       {
         cod_producto: 0,
+        tipo_producto: tipo,
         cantidad: 1,
         medidas: "",
         observaciones: "",
@@ -109,7 +118,11 @@ export function PedidoFormDialog({
     setDetalles(detalles.filter((_, i) => i !== index))
   }
 
-  const handleDetalleChange = (index: number, field: keyof DetalleItem, value: string | number | Uniforme) => {
+  const handleDetalleChange = (
+    index: number,
+    field: keyof DetalleItem,
+    value: string | number | Uniforme | Producto,
+  ) => {
     const newDetalles = [...detalles]
     if (field === "uniforme") {
       const uniforme = value as Uniforme
@@ -117,6 +130,14 @@ export function PedidoFormDialog({
         ...newDetalles[index],
         cod_producto: uniforme.id_uniforme,
         uniforme,
+      }
+    } else if (field === "producto") {
+      const producto = value as Producto
+      newDetalles[index] = {
+        ...newDetalles[index],
+        cod_producto: producto.id_producto,
+        precio_unidad: producto.precio, // Auto-fill price
+        producto,
       }
     } else {
       newDetalles[index] = {
@@ -152,6 +173,7 @@ export function PedidoFormDialog({
         },
         detalles: detalles.map((d) => ({
           cod_producto: d.cod_producto,
+          tipo_producto: d.tipo_producto,
           cantidad: d.cantidad,
           medidas: d.medidas,
           observaciones: d.observaciones,
@@ -174,7 +196,9 @@ export function PedidoFormDialog({
         <DialogHeader>
           <DialogTitle>{editingPedido ? "Editar Pedido" : "Nuevo Pedido"}</DialogTitle>
           <DialogDescription>
-            {editingPedido ? "Modifica los datos del pedido y sus productos" : "Crea un nuevo pedido con sus productos"}
+            {editingPedido
+              ? "Modifica los datos del pedido y sus productos"
+              : "Crea un nuevo pedido con uniformes y/o productos"}
           </DialogDescription>
         </DialogHeader>
 
@@ -261,30 +285,43 @@ export function PedidoFormDialog({
             </div>
           </div>
 
-          {/* Productos del pedido */}
+          {/* Productos del pedido - CHANGE: Con tabs para uniformes y productos */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
-                Productos del Pedido
-              </h3>
-              <Button type="button" variant="outline" size="sm" onClick={handleAddDetalle}>
-                <Plus className="h-4 w-4 mr-1" />
-                Agregar Producto
-              </Button>
+              <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">Items del Pedido</h3>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleAddDetalle("uniforme")}>
+                  <Shirt className="h-4 w-4 mr-1" />
+                  Uniforme
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => handleAddDetalle("producto")}>
+                  <ShoppingBag className="h-4 w-4 mr-1" />
+                  Producto
+                </Button>
+              </div>
             </div>
 
             {detalles.length === 0 ? (
               <div className="border border-dashed rounded-lg p-8 text-center text-muted-foreground">
                 <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                <p>No hay productos agregados</p>
-                <p className="text-sm">Haz clic en "Agregar Producto" para comenzar</p>
+                <p>No hay items agregados</p>
+                <p className="text-sm">Agrega uniformes o productos al pedido</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {detalles.map((detalle, index) => (
                   <div key={index} className="border rounded-lg p-4 space-y-3 bg-muted/30">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">Producto #{index + 1}</span>
+                      <div className="flex items-center gap-2">
+                        {detalle.tipo_producto === "uniforme" ? (
+                          <Shirt className="h-4 w-4 text-blue-500" />
+                        ) : (
+                          <ShoppingBag className="h-4 w-4 text-green-500" />
+                        )}
+                        <span className="text-sm font-medium">
+                          {detalle.tipo_producto === "uniforme" ? "Uniforme" : "Producto"} #{index + 1}
+                        </span>
+                      </div>
                       <Button
                         type="button"
                         variant="ghost"
@@ -297,30 +334,54 @@ export function PedidoFormDialog({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {/* Uniforme */}
+                      {/* Selector según tipo */}
                       <div className="md:col-span-2">
-                        <Label>Uniforme *</Label>
-                        <SearchTableSelect
-                          data={uniformes as unknown as Record<string, unknown>[]}
-                          columns={[
-                            { key: "id_uniforme", header: "ID" },
-                            { key: "tipo_uniforme", header: "Tipo" },
-                            { key: "color", header: "Color" },
-                            { key: "tipo_tela", header: "Tela" },
-                          ]}
-                          value={detalle.cod_producto || null}
-                          onChange={(val) => {
-                            const uniforme = uniformes.find((u) => u.id_uniforme === val)
-                            if (uniforme) {
-                              handleDetalleChange(index, "uniforme", uniforme)
-                            }
-                          }}
-                          getRowId={(item) => item.id_uniforme as number}
-                          getDisplayValue={(item) => `${item.tipo_uniforme} - ${item.color}`}
-                          placeholder="Buscar uniforme..."
-                          title="Uniforme"
-                          searchKey="tipo_uniforme"
-                        />
+                        <Label>{detalle.tipo_producto === "uniforme" ? "Uniforme" : "Producto"} *</Label>
+                        {detalle.tipo_producto === "uniforme" ? (
+                          <SearchTableSelect
+                            data={uniformes as unknown as Record<string, unknown>[]}
+                            columns={[
+                              { key: "id_uniforme", header: "ID" },
+                              { key: "tipo_uniforme", header: "Tipo" },
+                              { key: "color", header: "Color" },
+                              { key: "tipo_tela", header: "Tela" },
+                            ]}
+                            value={detalle.cod_producto || null}
+                            onChange={(val) => {
+                              const uniforme = uniformes.find((u) => u.id_uniforme === val)
+                              if (uniforme) {
+                                handleDetalleChange(index, "uniforme", uniforme)
+                              }
+                            }}
+                            getRowId={(item) => item.id_uniforme as number}
+                            getDisplayValue={(item) => `${item.tipo_uniforme} - ${item.color}`}
+                            placeholder="Buscar uniforme..."
+                            title="Uniforme"
+                            searchKey="tipo_uniforme"
+                          />
+                        ) : (
+                          <SearchTableSelect
+                            data={productos as unknown as Record<string, unknown>[]}
+                            columns={[
+                              { key: "id_producto", header: "ID" },
+                              { key: "nombre", header: "Nombre" },
+                              { key: "categoria", header: "Categoría" },
+                              { key: "precio", header: "Precio" },
+                            ]}
+                            value={detalle.cod_producto || null}
+                            onChange={(val) => {
+                              const producto = productos.find((p) => p.id_producto === val)
+                              if (producto) {
+                                handleDetalleChange(index, "producto", producto)
+                              }
+                            }}
+                            getRowId={(item) => item.id_producto as number}
+                            getDisplayValue={(item) => `${item.nombre} - $${Number(item.precio).toLocaleString()}`}
+                            placeholder="Buscar producto..."
+                            title="Producto"
+                            searchKey="nombre"
+                          />
+                        )}
                       </div>
 
                       {/* Cantidad */}
@@ -345,18 +406,20 @@ export function PedidoFormDialog({
                         />
                       </div>
 
-                      {/* Medidas */}
-                      <div className="md:col-span-2">
-                        <Label>Medidas</Label>
-                        <Input
-                          value={detalle.medidas}
-                          onChange={(e) => handleDetalleChange(index, "medidas", e.target.value)}
-                          placeholder="Ej: Talla M, Cintura 32..."
-                        />
-                      </div>
+                      {/* Medidas - solo para uniformes */}
+                      {detalle.tipo_producto === "uniforme" && (
+                        <div className="md:col-span-2">
+                          <Label>Medidas</Label>
+                          <Input
+                            value={detalle.medidas}
+                            onChange={(e) => handleDetalleChange(index, "medidas", e.target.value)}
+                            placeholder="Ej: Talla M, Cintura 32..."
+                          />
+                        </div>
+                      )}
 
                       {/* Observaciones */}
-                      <div className="md:col-span-2">
+                      <div className={detalle.tipo_producto === "uniforme" ? "md:col-span-2" : "md:col-span-4"}>
                         <Label>Observaciones</Label>
                         <Input
                           value={detalle.observaciones}
@@ -382,8 +445,18 @@ export function PedidoFormDialog({
             {/* Total */}
             {detalles.length > 0 && (
               <div className="flex justify-between items-center pt-4 border-t">
-                <div>
-                  <span className="text-muted-foreground">{detalles.length} producto(s)</span>
+                <div className="space-y-1">
+                  <span className="text-muted-foreground text-sm">{detalles.length} item(s)</span>
+                  <div className="flex gap-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Shirt className="h-3 w-3 text-blue-500" />
+                      {detalles.filter((d) => d.tipo_producto === "uniforme").length} uniformes
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <ShoppingBag className="h-3 w-3 text-green-500" />
+                      {detalles.filter((d) => d.tipo_producto === "producto").length} productos
+                    </span>
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-muted-foreground">Total estimado</p>

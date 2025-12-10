@@ -56,6 +56,7 @@ export function EntityForm({
               field={field}
               value={values[field.key]}
               onChange={(value) => onChange(field.key, value)}
+              isEditing={isEditing}
             />
           ))}
           <DialogFooter>

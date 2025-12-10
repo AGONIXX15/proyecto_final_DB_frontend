@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { api } from "@/lib/api"
-import type { Pedido, Cliente, Uniforme, DetallePedido } from "@/lib/types"
+import type { Pedido, Cliente, Uniforme, Producto, DetallePedido } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -23,6 +23,7 @@ export default function PedidosPage() {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [uniformes, setUniformes] = useState<Uniforme[]>([])
+  const [productos, setProductos] = useState<Producto[]>([])
   const [detallesPedido, setDetallesPedido] = useState<DetallePedido[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -36,15 +37,17 @@ export default function PedidosPage() {
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const [pedidosData, clientesData, uniformesData, detallesData] = await Promise.all([
+      const [pedidosData, clientesData, uniformesData, productosData, detallesData] = await Promise.all([
         api.pedidos.getAll(),
         api.clientes.getAll(),
         api.uniformes.getAll(),
+        api.productos.getAll(),
         api.detallesPedido.getAll(),
       ])
       setPedidos(pedidosData)
       setClientes(clientesData)
       setUniformes(uniformesData)
+      setProductos(productosData)
       setDetallesPedido(detallesData)
     } catch (error) {
       console.error("Error loading data:", error)
@@ -184,7 +187,7 @@ export default function PedidosPage() {
                           <TableCell>{pedido.fecha_encargo}</TableCell>
                           <TableCell>{pedido.fecha_entrega}</TableCell>
                           <TableCell>
-                            <Badge variant="secondary">{detalles.length} producto(s)</Badge>
+                            <Badge variant="secondary">{detalles.length} item(s)</Badge>
                           </TableCell>
                           <TableCell>${pedido.abono.toLocaleString()}</TableCell>
                           <TableCell>
@@ -218,13 +221,13 @@ export default function PedidosPage() {
         </CardContent>
       </Card>
 
-      {/* Form Dialog */}
       <PedidoFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
         onSubmit={handleSubmit}
         clientes={clientes}
         uniformes={uniformes}
+        productos={productos}
         editingPedido={editingPedido}
         editingDetalles={editingPedido ? getDetallesForPedido(editingPedido.num_pedido) : []}
       />

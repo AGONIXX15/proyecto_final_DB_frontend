@@ -6,8 +6,8 @@ import type {
   Proveedor,
   MateriaPrima,
   Pedido,
-  DetallePedido,
   Factura,
+  PedidoConDetalles,
 } from "./types"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
@@ -117,17 +117,10 @@ export const api = {
     update: (numPedido: number, data: Partial<Pedido>) =>
       apiRequest<Pedido>(`/pedidos/${numPedido}`, { method: "PUT", body: data }),
     delete: (numPedido: number) => apiRequest<void>(`/pedidos/${numPedido}`, { method: "DELETE" }),
-  },
-
-  detallesPedido: {
-    getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
-    getOne: (numPedido: number, codProducto: number) =>
-      apiRequest<DetallePedido>(`/detalle_pedidos/${numPedido}/${codProducto}`),
-    create: (data: DetallePedido) => apiRequest<DetallePedido>("/detalle_pedidos", { method: "POST", body: data }),
-    update: (numPedido: number, codProducto: number, data: Partial<DetallePedido>) =>
-      apiRequest<DetallePedido>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "PUT", body: data }),
-    delete: (numPedido: number, codProducto: number) =>
-      apiRequest<void>(`/detalle_pedidos/${numPedido}/${codProducto}`, { method: "DELETE" }),
+    createWithDetails: (data: PedidoConDetalles) =>
+      apiRequest<Pedido>("/pedidos/con-detalles", { method: "POST", body: data }),
+    updateWithDetails: (numPedido: number, data: PedidoConDetalles) =>
+      apiRequest<Pedido>(`/pedidos/con-detalles/${numPedido}`, { method: "PUT", body: data }),
   },
 
   facturas: {

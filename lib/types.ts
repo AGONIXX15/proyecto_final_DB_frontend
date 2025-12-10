@@ -63,6 +63,7 @@ export interface DetallePedido {
   cantidad: number
   medidas: string
   observaciones: string
+  precio_unidad?: number
 }
 
 export interface Factura {
@@ -70,6 +71,11 @@ export interface Factura {
   fecha: string
   total: number
   num_pedido: number
+}
+
+export interface PedidoConDetalles {
+  pedido: Omit<Pedido, "num_pedido">
+  detalles: Omit<DetallePedido, "num_pedido">[]
 }
 
 export interface CrudApi<T, ID = number> {

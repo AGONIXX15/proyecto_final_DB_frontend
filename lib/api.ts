@@ -9,7 +9,7 @@ import type {
   Pedido,
   Factura,
   PedidoConDetalles,
-  DetallePedido,
+  DetallePedido
 } from "./types"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
@@ -146,5 +146,5 @@ export const api = {
   detallesPedido: {
     getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
     getByPedido: (numPedido: number) => apiRequest<DetallePedido[]>(`/detalle_pedidos/pedido/${numPedido}`),
-  },
+  }
 }

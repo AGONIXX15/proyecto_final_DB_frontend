@@ -33,12 +33,15 @@ export interface Uniforme {
 }
 
 export interface Producto {
-  id_producto: number
+  cod_producto: number
   nombre: string
-  descripcion: string
-  precio: number
   categoria: string
-  sexo: "M" | "F"
+  descripcion: string
+  talla: string
+  sexo: "M" | "F" | ""
+  precio: number
+  cantidad_existencia: number
+  estado: string
 }
 
 export interface Proveedor {

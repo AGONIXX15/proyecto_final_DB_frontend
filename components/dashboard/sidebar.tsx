@@ -19,20 +19,29 @@ import {
   X,
   ChevronRight,
   ShieldCheck,
+  type LucideIcon,
 } from "lucide-react"
+import { useAuth } from "@/contexts/auth-context"
 
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
-  { name: "Clientes", href: "/dashboard/clientes", icon: Users },
-  { name: "Colegios", href: "/dashboard/colegios", icon: School },
-  { name: "Uniformes", href: "/dashboard/uniformes", icon: Shirt },
-  { name: "Proveedores", href: "/dashboard/proveedores", icon: Truck },
-  { name: "Materias Primas", href: "/dashboard/materias-primas", icon: Package },
-  { name: "Pedidos", href: "/dashboard/pedidos", icon: ClipboardList },
-  { name: "Detalles Pedido", href: "/dashboard/detalles-pedido", icon: FileText },
-  { name: "Facturas", href: "/dashboard/facturas", icon: Receipt },
-  { name: "Administradores", href: "/dashboard/admins", icon: ShieldCheck },
-  { name: "Reportes", href: "/dashboard/reportes", icon: BarChart3 },
+interface NavItem {
+  name: string
+  href: string
+  icon: LucideIcon
+  roles: ("admin" | "vendedor")[]
+}
+
+const navigation: NavItem[] = [
+  { name: "Dashboard", href: "/dashboard", icon: BarChart3, roles: ["admin", "vendedor"] },
+  { name: "Clientes", href: "/dashboard/clientes", icon: Users, roles: ["admin"] },
+  { name: "Colegios", href: "/dashboard/colegios", icon: School, roles: ["admin"] },
+  { name: "Uniformes", href: "/dashboard/uniformes", icon: Shirt, roles: ["admin"] },
+  { name: "Proveedores", href: "/dashboard/proveedores", icon: Truck, roles: ["admin"] },
+  { name: "Materias Primas", href: "/dashboard/materias-primas", icon: Package, roles: ["admin"] },
+  { name: "Pedidos", href: "/dashboard/pedidos", icon: ClipboardList, roles: ["admin", "vendedor"] },
+  { name: "Detalles Pedido", href: "/dashboard/detalles-pedido", icon: FileText, roles: ["admin"] },
+  { name: "Facturas", href: "/dashboard/facturas", icon: Receipt, roles: ["admin"] },
+  { name: "Administradores", href: "/dashboard/admins", icon: ShieldCheck, roles: ["admin"] },
+  { name: "Reportes", href: "/dashboard/reportes", icon: BarChart3, roles: ["admin"] },
 ]
 
 interface SidebarProps {
@@ -43,6 +52,9 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose, onLogout }: SidebarProps) {
   const pathname = usePathname()
+  const { role, username } = useAuth()
+
+  const filteredNavigation = navigation.filter((item) => role && item.roles.includes(role))
 
   return (
     <aside
@@ -53,7 +65,13 @@ export function Sidebar({ open, onClose, onLogout }: SidebarProps) {
     >
       <div className="flex h-full flex-col">
         <SidebarHeader onClose={onClose} />
-        <SidebarNav pathname={pathname} onItemClick={onClose} />
+        {username && role && (
+          <div className="px-4 py-2 border-b border-sidebar-border">
+            <p className="text-sm text-sidebar-foreground font-medium truncate">{username}</p>
+            <p className="text-xs text-sidebar-foreground/60 capitalize">{role}</p>
+          </div>
+        )}
+        <SidebarNav pathname={pathname} onItemClick={onClose} items={filteredNavigation} />
         <SidebarFooter onLogout={onLogout} />
       </div>
     </aside>
@@ -81,11 +99,19 @@ function SidebarHeader({ onClose }: { onClose: () => void }) {
   )
 }
 
-function SidebarNav({ pathname, onItemClick }: { pathname: string; onItemClick: () => void }) {
+function SidebarNav({
+  pathname,
+  onItemClick,
+  items,
+}: {
+  pathname: string
+  onItemClick: () => void
+  items: NavItem[]
+}) {
   return (
     <ScrollArea className="flex-1 py-4">
       <nav className="space-y-1 px-2">
-        {navigation.map((item) => {
+        {items.map((item) => {
           const isActive = pathname === item.href
           return (
             <Link

@@ -12,9 +12,10 @@ interface UseCrudOptions<T> {
     delete: (id: number | string) => Promise<void>
   }
   getItemId: (item: T) => number | string
+  sensitiveFields?: string[]
 }
 
-export function useCrud<T>({ entityName, api, getItemId }: UseCrudOptions<T>) {
+export function useCrud<T>({ entityName, api, getItemId, sensitiveFields = ["password"] }: UseCrudOptions<T>) {
   const [data, setData] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
@@ -40,11 +41,19 @@ export function useCrud<T>({ entityName, api, getItemId }: UseCrudOptions<T>) {
     setFormOpen(true)
   }, [])
 
-  const handleEdit = useCallback((item: T) => {
-    setEditingItem(item)
-    setFormValues({ ...item } as Record<string, unknown>)
-    setFormOpen(true)
-  }, [])
+  const handleEdit = useCallback(
+    (item: T) => {
+      setEditingItem(item)
+      const itemCopy = { ...item } as Record<string, unknown>
+      // Eliminar campos sensibles para que no se envíen si no se modifican
+      sensitiveFields.forEach((field) => {
+        delete itemCopy[field]
+      })
+      setFormValues(itemCopy)
+      setFormOpen(true)
+    },
+    [sensitiveFields],
+  )
 
   const handleDelete = useCallback(
     async (item: T) => {
@@ -61,12 +70,17 @@ export function useCrud<T>({ entityName, api, getItemId }: UseCrudOptions<T>) {
 
   const handleSubmit = useCallback(async () => {
     try {
+      // Filtrar campos vacíos o undefined para no enviarlos
+      const dataToSend = Object.fromEntries(
+        Object.entries(formValues).filter(([_, value]) => value !== "" && value !== undefined && value !== null),
+      ) as Partial<T>
+
       if (editingItem) {
-        const updated = await api.update(getItemId(editingItem), formValues as Partial<T>)
+        const updated = await api.update(getItemId(editingItem), dataToSend)
         setData((prev) => prev.map((d) => (getItemId(d) === getItemId(editingItem) ? updated : d)))
         toast({ title: `${entityName} actualizado` })
       } else {
-        const created = await api.create(formValues as Partial<T>)
+        const created = await api.create(dataToSend)
         setData((prev) => [...prev, created])
         toast({ title: `${entityName} creado` })
       }

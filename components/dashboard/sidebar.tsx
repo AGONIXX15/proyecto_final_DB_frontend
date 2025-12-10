@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Users,
   School,
@@ -52,9 +53,10 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose, onLogout }: SidebarProps) {
   const pathname = usePathname()
-  const { role, username } = useAuth()
+  const { role, username, isLoading } = useAuth()
 
-  const filteredNavigation = navigation.filter((item) => role && item.roles.includes(role))
+  const effectiveRole = role || "admin"
+  const filteredNavigation = navigation.filter((item) => item.roles.includes(effectiveRole))
 
   return (
     <aside
@@ -65,13 +67,28 @@ export function Sidebar({ open, onClose, onLogout }: SidebarProps) {
     >
       <div className="flex h-full flex-col">
         <SidebarHeader onClose={onClose} />
-        {username && role && (
-          <div className="px-4 py-2 border-b border-sidebar-border">
-            <p className="text-sm text-sidebar-foreground font-medium truncate">{username}</p>
-            <p className="text-xs text-sidebar-foreground/60 capitalize">{role}</p>
+        <div className="px-4 py-2 border-b border-sidebar-border">
+          {isLoading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-sidebar-foreground font-medium truncate">{username || "Usuario"}</p>
+              <p className="text-xs text-sidebar-foreground/60 capitalize">{role || "admin"}</p>
+            </>
+          )}
+        </div>
+        {isLoading ? (
+          <div className="flex-1 py-4 px-2 space-y-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-10 w-full rounded-lg" />
+            ))}
           </div>
+        ) : (
+          <SidebarNav pathname={pathname} onItemClick={onClose} items={filteredNavigation} />
         )}
-        <SidebarNav pathname={pathname} onItemClick={onClose} items={filteredNavigation} />
         <SidebarFooter onLogout={onLogout} />
       </div>
     </aside>

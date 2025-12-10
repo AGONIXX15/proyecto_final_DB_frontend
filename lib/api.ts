@@ -145,6 +145,6 @@ export const api = {
 
   detallesPedido: {
     getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
-    getByPedido: (numPedido: number) => apiRequest<DetallePedido[]>(`/detalle_pedidos/pedido/${numPedido}`),
+    getByPedido: (numPedido: number) => apiRequest<DetallePedido[]>(`/detalle_pedidos/${numPedido}`),
   }
 }

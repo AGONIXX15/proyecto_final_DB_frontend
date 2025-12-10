@@ -4,7 +4,7 @@ import type { Admin } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
 
 export const adminsColumns: Column<Admin>[] = [
-  { key: "id", header: "ID" },
+  { key: "ID", header: "ID" },
   { key: "username", header: "Usuario" },
   {
     key: "role",

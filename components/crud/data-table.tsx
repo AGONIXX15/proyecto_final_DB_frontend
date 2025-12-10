@@ -58,10 +58,12 @@ export function DataTable<T>({
 
   const getUniqueKey = (item: T, index: number): string => {
     const rowId = getRowId(item)
-    if (rowId !== undefined && rowId !== null && rowId !== "") {
+    // Mejorada validación para evitar keys duplicadas con 0 o valores falsy
+    if (rowId !== undefined && rowId !== null && rowId !== "" && rowId !== 0) {
       return String(rowId)
     }
-    return `temp-row-${index}-${Date.now()}`
+    // Usar index + timestamp para garantizar unicidad
+    return `temp-row-${index}-${Math.random().toString(36).substr(2, 9)}`
   }
 
   return (

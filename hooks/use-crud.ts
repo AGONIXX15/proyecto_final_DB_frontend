@@ -15,6 +15,7 @@ interface UseCrudOptions<T> {
   sensitiveFields?: string[]
   numericFields?: string[]
   dateFields?: string[]
+  primaryKey?: string
 }
 
 const convertNumericFields = (data: Record<string, unknown>, numericFields: string[]): Record<string, unknown> => {
@@ -63,7 +64,8 @@ export function useCrud<T>({
     "fecha_actualizacion",
     "fecha_factura",
   ],
-}: UseCrudOptions<T>) {
+  primaryKey,
+}: UseCrudOptions<T> & { primaryKey?: string }) {
   const [data, setData] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
@@ -124,6 +126,9 @@ export function useCrud<T>({
       dataToSend = convertDateFields(dataToSend, dateFields) as Partial<T>
 
       if (editingItem) {
+        if (primaryKey && editingItem) {
+          dataToSend[primaryKey] = (editingItem as Record<string, unknown>)[primaryKey]
+        }
         const updated = await api.update(getItemId(editingItem), dataToSend as Partial<T>)
         setData((prev) =>
           prev.map((d) =>
@@ -140,7 +145,7 @@ export function useCrud<T>({
     } catch (error) {
       toast({ title: "Error al guardar", variant: "destructive" })
     }
-  }, [api, editingItem, formValues, getItemId, entityName, toast, numericFields, dateFields])
+  }, [api, editingItem, formValues, getItemId, entityName, toast, numericFields, dateFields, primaryKey])
 
   const updateFormValue = useCallback((key: string, value: unknown) => {
     setFormValues((prev) => ({ ...prev, [key]: value }))

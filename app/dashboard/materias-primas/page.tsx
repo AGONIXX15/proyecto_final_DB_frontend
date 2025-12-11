@@ -19,6 +19,7 @@ export default function MateriasPrimasPage() {
     api: api.materiasPrimas,
     getItemId: (item) => item.cod_materia,
     relations: [{ key: "proveedores", api: api.proveedores }],
+    primaryKey: "cod_materia", // Agregar primaryKey para incluir cod_materia en updates
   })
 
   const proveedores = crud.relatedData.proveedores || []

@@ -11,6 +11,7 @@ export default function ProveedoresPage() {
     entityName: proveedoresConfig.title,
     api: api.proveedores,
     getItemId: proveedoresConfig.getRowId,
+    primaryKey: proveedoresConfig.primaryKey,
   })
 
   return (

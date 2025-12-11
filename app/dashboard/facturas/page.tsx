@@ -24,6 +24,7 @@ export default function FacturasPage() {
       { key: "pedidos", api: api.pedidos },
       { key: "clientes", api: api.clientes },
     ],
+    primaryKey: "num_factura",
   })
 
   const pedidos = crud.relatedData.pedidos || []

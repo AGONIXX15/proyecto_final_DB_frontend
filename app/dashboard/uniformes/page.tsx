@@ -19,6 +19,7 @@ export default function UniformesPage() {
     api: api.uniformes,
     getItemId: (item) => item.id_uniforme,
     relations: [{ key: "colegios", api: api.colegios }],
+    primaryKey: "id_uniforme",
   })
 
   const colegios = crud.relatedData.colegios || []

@@ -11,6 +11,7 @@ export default function ClientesPage() {
     entityName: clientesConfig.title,
     api: api.clientes,
     getItemId: clientesConfig.getRowId,
+    primaryKey: clientesConfig.primaryKey,
   })
 
   return (

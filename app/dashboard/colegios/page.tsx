@@ -11,6 +11,7 @@ export default function ColegiosPage() {
     entityName: colegiosConfig.title,
     api: api.colegios,
     getItemId: colegiosConfig.getRowId,
+    primaryKey: colegiosConfig.primaryKey,
   })
 
   return (

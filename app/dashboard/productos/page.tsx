@@ -71,6 +71,7 @@ export default function ProductosPage() {
     entityName: "Producto",
     api: api.productos,
     getItemId: getRowId,
+    primaryKey: "cod_producto",
   })
 
   return (

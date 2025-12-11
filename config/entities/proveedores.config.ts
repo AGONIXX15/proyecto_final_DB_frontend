@@ -24,4 +24,5 @@ export const proveedoresConfig = {
   searchKey: "nombre" as keyof Proveedor,
   getRowId: (item: Proveedor) => item.nit,
   disabledFieldsOnEdit: ["nit"],
+  primaryKey: "nit",
 }

@@ -20,4 +20,5 @@ export const colegiosConfig = {
   description: "Gestiona la información de los colegios",
   searchKey: "nombre" as keyof Colegio,
   getRowId: (item: Colegio) => item.id_colegio,
+  primaryKey: "id_colegio",
 }

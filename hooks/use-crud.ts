@@ -14,6 +14,7 @@ interface UseCrudOptions<T> {
   getItemId: (item: T) => number | string
   sensitiveFields?: string[]
   numericFields?: string[]
+  dateFields?: string[]
 }
 
 const convertNumericFields = (data: Record<string, unknown>, numericFields: string[]): Record<string, unknown> => {
@@ -29,12 +30,39 @@ const convertNumericFields = (data: Record<string, unknown>, numericFields: stri
   return result
 }
 
+const convertDateToISO = (dateString: string): string => {
+  if (!dateString) return dateString
+  // Si ya está en formato ISO con T, devolverlo tal cual
+  if (dateString.includes("T")) return dateString
+  // Convertir "2025-12-11" a "2025-12-11T00:00:00Z"
+  return `${dateString}T00:00:00Z`
+}
+
+const convertDateFields = (data: Record<string, unknown>, dateFields: string[]): Record<string, unknown> => {
+  const result = { ...data }
+  for (const field of dateFields) {
+    if (field in result && result[field] && typeof result[field] === "string") {
+      result[field] = convertDateToISO(result[field] as string)
+    }
+  }
+  return result
+}
+
 export function useCrud<T>({
   entityName,
   api,
   getItemId,
   sensitiveFields = ["password"],
   numericFields = ["precio", "cantidad", "abono", "precio_unidad", "cantidad_existencia", "costo_unitario", "total"],
+  dateFields = [
+    "fecha",
+    "fecha_pedido",
+    "fecha_entrega",
+    "fecha_encargo",
+    "fecha_creacion",
+    "fecha_actualizacion",
+    "fecha_factura",
+  ],
 }: UseCrudOptions<T>) {
   const [data, setData] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
@@ -92,10 +120,11 @@ export function useCrud<T>({
       const filteredData = Object.fromEntries(
         Object.entries(formValues).filter(([_, value]) => value !== "" && value !== undefined && value !== null),
       )
-      const dataToSend = convertNumericFields(filteredData, numericFields) as Partial<T>
+      let dataToSend = convertNumericFields(filteredData, numericFields)
+      dataToSend = convertDateFields(dataToSend, dateFields) as Partial<T>
 
       if (editingItem) {
-        const updated = await api.update(getItemId(editingItem), dataToSend)
+        const updated = await api.update(getItemId(editingItem), dataToSend as Partial<T>)
         setData((prev) =>
           prev.map((d) =>
             getItemId(d) === getItemId(editingItem) ? ({ ...editingItem, ...dataToSend, ...updated } as T) : d,
@@ -103,7 +132,7 @@ export function useCrud<T>({
         )
         toast({ title: `${entityName} actualizado` })
       } else {
-        const created = await api.create(dataToSend)
+        const created = await api.create(dataToSend as Partial<T>)
         setData((prev) => [...prev, { ...dataToSend, ...created } as T])
         toast({ title: `${entityName} creado` })
       }
@@ -111,7 +140,7 @@ export function useCrud<T>({
     } catch (error) {
       toast({ title: "Error al guardar", variant: "destructive" })
     }
-  }, [api, editingItem, formValues, getItemId, entityName, toast, numericFields])
+  }, [api, editingItem, formValues, getItemId, entityName, toast, numericFields, dateFields])
 
   const updateFormValue = useCallback((key: string, value: unknown) => {
     setFormValues((prev) => ({ ...prev, [key]: value }))

@@ -46,6 +46,12 @@ const handleNumericInput = (value: string): string => {
   return value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
 }
 
+const toISODate = (dateString: string): string => {
+  if (!dateString) return dateString
+  if (dateString.includes("T")) return dateString
+  return `${dateString}T00:00:00Z`
+}
+
 export function PedidoFormDialog({
   open,
   onOpenChange,
@@ -178,8 +184,8 @@ export function PedidoFormDialog({
       const pedidoData = {
         pedido: {
           doc_cliente: clienteId,
-          fecha_encargo: fechaEncargo,
-          fecha_entrega: fechaEntrega,
+          fecha_encargo: toISODate(fechaEncargo),
+          fecha_entrega: toISODate(fechaEntrega),
           abono: Number.parseFloat(abono) || 0,
           estado,
         },

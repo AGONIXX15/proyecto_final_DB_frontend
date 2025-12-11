@@ -126,14 +126,18 @@ export function useCrud<T>({
       dataToSend = convertDateFields(dataToSend, dateFields) as Partial<T>
 
       if (editingItem) {
+        const itemId = getItemId(editingItem)
+
         if (primaryKey && editingItem) {
           dataToSend[primaryKey] = (editingItem as Record<string, unknown>)[primaryKey]
         }
-        const updated = await api.update(getItemId(editingItem), dataToSend as Partial<T>)
+
+        console.log("[v0] Actualizando item con ID:", itemId)
+        console.log("[v0] Datos a enviar:", dataToSend)
+
+        const updated = await api.update(itemId, dataToSend as Partial<T>)
         setData((prev) =>
-          prev.map((d) =>
-            getItemId(d) === getItemId(editingItem) ? ({ ...editingItem, ...dataToSend, ...updated } as T) : d,
-          ),
+          prev.map((d) => (getItemId(d) === itemId ? ({ ...editingItem, ...dataToSend, ...updated } as T) : d)),
         )
         toast({ title: `${entityName} actualizado` })
       } else {

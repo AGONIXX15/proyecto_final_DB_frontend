@@ -56,12 +56,12 @@ export function useReportsData() {
           api.clientes.getAll().catch(() => []),
         ])
       setData({
-        productosPendientes,
-        productosDisponibles,
-        colegiosUniformes,
-        ventasColegio,
+        productosPendientes: productosPendientes ?? [],
+        productosDisponibles: productosDisponibles ?? [],
+        colegiosUniformes: colegiosUniformes ?? [],
+        ventasColegio: ventasColegio ?? [],
         totalVentas,
-        clientes,
+        clientes: clientes ?? [],
       })
     } catch (error) {
       toast({ title: "Error al cargar datos de reportes", variant: "destructive" })
@@ -79,7 +79,7 @@ export function useReportsData() {
       try {
         setLoadingCliente(true)
         const productos = await api.reportes.productosCliente(documento)
-        setProductosCliente(productos)
+        setProductosCliente(productos ?? [])
       } catch (error) {
         toast({ title: "Error al cargar productos del cliente", variant: "destructive" })
         setProductosCliente([])

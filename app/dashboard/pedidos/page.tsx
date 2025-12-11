@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { api } from "@/lib/api"
+import { formatDate, formatCurrency } from "@/lib/utils"
 import type { Pedido, Cliente, Uniforme, Producto, DetallePedido, Colegio } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -187,12 +188,12 @@ export default function PedidosPage() {
                         <TableRow key={pedido.num_pedido}>
                           <TableCell className="font-medium">#{pedido.num_pedido}</TableCell>
                           <TableCell>{getClienteName(pedido.doc_cliente)}</TableCell>
-                          <TableCell>{pedido.fecha_encargo}</TableCell>
-                          <TableCell>{pedido.fecha_entrega}</TableCell>
+                          <TableCell>{formatDate(pedido.fecha_encargo)}</TableCell>
+                          <TableCell>{formatDate(pedido.fecha_entrega)}</TableCell>
                           <TableCell>
                             <Badge variant="secondary">{detalles.length} item(s)</Badge>
                           </TableCell>
-                          <TableCell>${pedido.abono.toLocaleString()}</TableCell>
+                          <TableCell>{formatCurrency(pedido.abono)}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className={statusColors[pedido.estado] || ""}>
                               {pedido.estado}

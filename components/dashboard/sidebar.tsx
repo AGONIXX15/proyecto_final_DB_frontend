@@ -21,6 +21,7 @@ import {
   ChevronRight,
   ShieldCheck,
   ShoppingBag,
+  PackageCheck,
   type LucideIcon,
 } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
@@ -41,6 +42,7 @@ const navigation: NavItem[] = [
   { name: "Proveedores", href: "/dashboard/proveedores", icon: Truck, roles: ["admin"] },
   { name: "Materias Primas", href: "/dashboard/materias-primas", icon: Package, roles: ["admin"] },
   { name: "Pedidos", href: "/dashboard/pedidos", icon: ClipboardList, roles: ["admin", "vendedor"] },
+  { name: "Entregas", href: "/dashboard/entregas", icon: PackageCheck, roles: ["admin", "vendedor"] },
   { name: "Detalles Pedido", href: "/dashboard/detalles-pedido", icon: FileText, roles: ["admin"] },
   { name: "Facturas", href: "/dashboard/facturas", icon: Receipt, roles: ["admin"] },
   { name: "Administradores", href: "/dashboard/admins", icon: ShieldCheck, roles: ["admin"] },

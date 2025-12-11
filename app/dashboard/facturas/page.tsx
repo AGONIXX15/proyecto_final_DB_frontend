@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import { useCrudWithRelations } from "@/hooks/use-crud-with-relations"
 import { CrudPage } from "@/components/crud/crud-page"
 import { api } from "@/lib/api"
+import { formatDate, formatCurrency } from "@/lib/utils"
 import type { Factura, Pedido, Cliente } from "@/lib/types"
 import type { Column } from "@/components/crud/data-table"
 import type { FormField } from "@/components/crud/form-field-renderer"
@@ -39,11 +40,15 @@ export default function FacturasPage() {
 
   const columns: Column<Factura>[] = [
     { key: "num_factura", header: "# Factura" },
-    { key: "fecha", header: "Fecha" },
+    {
+      key: "fecha",
+      header: "Fecha",
+      render: (item) => formatDate(item.fecha),
+    },
     {
       key: "total",
       header: "Total",
-      render: (item) => <span className="font-medium text-success">${item.total.toLocaleString()}</span>,
+      render: (item) => <span className="font-medium text-success">{formatCurrency(item.total)}</span>,
     },
     { key: "num_pedido", header: "# Pedido" },
   ]
@@ -63,7 +68,11 @@ export default function FacturasPage() {
           columns: [
             { key: "num_pedido", header: "# Pedido" },
             { key: "cliente_nombre", header: "Cliente" },
-            { key: "fecha_entrega", header: "Fecha Entrega" },
+            {
+              key: "fecha_entrega",
+              header: "Fecha Entrega",
+              render: (item) => formatDate(item.fecha_entrega as string),
+            },
             {
               key: "estado",
               header: "Estado",

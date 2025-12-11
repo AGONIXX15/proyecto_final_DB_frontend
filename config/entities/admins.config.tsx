@@ -41,5 +41,5 @@ export const adminsConfig = {
   title: "Administrador",
   description: "Gestiona los usuarios administradores del sistema",
   searchKey: "username" as keyof Admin,
-  getRowId: (item: Admin) => item.id || 0,
+  getRowId: (item: Admin) => item.id ?? -1,
 }

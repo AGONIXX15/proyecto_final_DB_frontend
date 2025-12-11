@@ -12,7 +12,6 @@ import type {
   DetallePedido,
   ReporteProductosPendientes,
   ReporteProductosCliente,
-  ReporteProductosDisponibles,
   ReporteColegioUniforme,
   ReporteUniformesColegio,
   ReporteVentasColegio,
@@ -159,7 +158,6 @@ export const api = {
     productosPendientes: () => apiRequest<ReporteProductosPendientes[]>("/reportes/productos-pendientes"),
     productosCliente: (documento: number) =>
       apiRequest<ReporteProductosCliente[]>(`/reportes/productos-cliente/${documento}`),
-    productosDisponibles: () => apiRequest<ReporteProductosDisponibles[]>("/reportes/productos-disponibles"),
     colegiosUniformes: () => apiRequest<ReporteColegioUniforme[]>("/reportes/colegios-uniformes"),
     uniformesColegio: () => apiRequest<ReporteUniformesColegio[]>("/reportes/uniformes-colegio"),
     ventasColegio: () => apiRequest<ReporteVentasColegio[]>("/reportes/ventas-colegio"),

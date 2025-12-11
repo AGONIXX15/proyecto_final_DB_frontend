@@ -13,10 +13,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Trash2, Package, Search, School, ShoppingBag } from "lucide-react"
+import { Trash2, Package, Search, School, ShoppingBag, AlertCircle } from "lucide-react"
 import type { Cliente, Uniforme, Producto, DetallePedido, Pedido, Colegio } from "@/lib/types"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 
 interface DetalleItem {
   cod_producto: number
@@ -88,6 +89,14 @@ export function PedidoFormDialog({
       nombre_colegio: getColegioNombre(u.id_colegio),
     }))
   }, [uniformes, colegios])
+
+  const calcularTotal = () => {
+    return detalles.reduce((sum, d) => sum + d.cantidad * d.precio_unidad, 0)
+  }
+
+  const totalPedido = calcularTotal()
+  const abonoNumerico = Number.parseFloat(abono) || 0
+  const abonoExcedido = abonoNumerico > totalPedido && totalPedido > 0
 
   // Reset form when dialog opens/closes or editing item changes
   useEffect(() => {
@@ -194,16 +203,17 @@ export function PedidoFormDialog({
     setDetalles(newDetalles)
   }
 
-  const calcularTotal = () => {
-    return detalles.reduce((sum, d) => sum + d.cantidad * d.precio_unidad, 0)
-  }
-
   const handleSubmit = async () => {
     if (!clienteId || !fechaEncargo || !fechaEntrega) {
       return
     }
 
     if (detalles.length === 0) {
+      return
+    }
+
+    // Validar que el abono no exceda el total
+    if (abonoExcedido) {
       return
     }
 
@@ -214,7 +224,7 @@ export function PedidoFormDialog({
           doc_cliente: clienteId,
           fecha_encargo: toISODate(fechaEncargo),
           fecha_entrega: toISODate(fechaEntrega),
-          abono: Number.parseFloat(abono) || 0,
+          abono: abonoNumerico,
           estado,
         },
         detalles: detalles.map((d) => ({
@@ -226,7 +236,6 @@ export function PedidoFormDialog({
           precio_unidad: d.precio_unidad,
         })),
       }
-      console.log("[v0] Datos del pedido a enviar:", JSON.stringify(pedidoData, null, 2))
 
       await onSubmit(pedidoData)
       onOpenChange(false)
@@ -263,8 +272,6 @@ export function PedidoFormDialog({
       p.descripcion?.toLowerCase().includes(search)
     )
   })
-
-  const abonoNumerico = Number.parseFloat(abono) || 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -324,7 +331,7 @@ export function PedidoFormDialog({
                     <div>
                       <p className="font-medium">{selectedCliente.nombre}</p>
                       <p className="text-sm text-muted-foreground">
-                        Doc: {selectedCliente.documento} | {selectedCliente.direccion} | {selectedCliente.telefono}
+                        Doc: {selectedCliente.documento} | {selectedCliente.telefono}
                       </p>
                     </div>
                     <Button
@@ -372,7 +379,14 @@ export function PedidoFormDialog({
                   value={abono}
                   onChange={(e) => setAbono(handleNumericInput(e.target.value))}
                   placeholder="0"
+                  className={abonoExcedido ? "border-destructive" : ""}
                 />
+                {abonoExcedido && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
+                    El abono no puede ser mayor al total (${totalPedido.toLocaleString("es-CO")})
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -512,70 +526,80 @@ export function PedidoFormDialog({
                         ) : (
                           <div className="space-y-4">
                             {/* Uniforme seleccionado */}
-                            <div className="flex items-center justify-between p-3 border rounded-lg bg-background">
-                              <div>
-                                <p className="font-medium">{(detalle.item as Uniforme).tipo_uniforme}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  Color: {(detalle.item as Uniforme).color} | Tela:{" "}
-                                  {(detalle.item as Uniforme).tipo_tela} | Colegio:{" "}
-                                  {getColegioNombre((detalle.item as Uniforme).id_colegio)}
-                                </p>
+                            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="font-medium">{(detalle.item as Uniforme).tipo_uniforme}</p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {(detalle.item as Uniforme).color} | {(detalle.item as Uniforme).tipo_tela} |{" "}
+                                    {getColegioNombre((detalle.item as Uniforme).id_colegio)}
+                                  </p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const newDetalles = [...detalles]
+                                    newDetalles[index] = { ...newDetalles[index], cod_producto: 0, item: undefined }
+                                    setDetalles(newDetalles)
+                                  }}
+                                >
+                                  Cambiar
+                                </Button>
                               </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  const newDetalles = [...detalles]
-                                  newDetalles[index] = { ...newDetalles[index], cod_producto: 0, item: undefined }
-                                  setDetalles(newDetalles)
-                                }}
-                              >
-                                Cambiar
-                              </Button>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                              <div>
+                            {/* Campos para uniforme: Precio, Cantidad, Talla, Observaciones */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              <div className="space-y-2">
                                 <Label>Precio *</Label>
                                 <Input
                                   type="text"
                                   inputMode="decimal"
                                   value={detalle.precio_unidad || ""}
-                                  onChange={(e) => {
-                                    const value = handleNumericInput(e.target.value)
-                                    handleDetalleChange(index, "precio_unidad", Number.parseFloat(value) || 0)
-                                  }}
+                                  onChange={(e) =>
+                                    handleDetalleChange(
+                                      index,
+                                      "precio_unidad",
+                                      Number.parseFloat(handleNumericInput(e.target.value)) || 0,
+                                    )
+                                  }
                                   placeholder="0"
                                 />
                               </div>
-                              <div>
+                              <div className="space-y-2">
                                 <Label>Cantidad *</Label>
                                 <Input
                                   type="text"
                                   inputMode="numeric"
                                   value={detalle.cantidad || ""}
-                                  onChange={(e) => {
-                                    const value = e.target.value.replace(/[^0-9]/g, "")
-                                    handleDetalleChange(index, "cantidad", Number.parseInt(value) || 0)
-                                  }}
+                                  onChange={(e) =>
+                                    handleDetalleChange(
+                                      index,
+                                      "cantidad",
+                                      Number.parseInt(handleNumericInput(e.target.value)) || 1,
+                                    )
+                                  }
                                   placeholder="1"
                                 />
                               </div>
-                              <div>
+                              <div className="space-y-2">
                                 <Label>Talla</Label>
                                 <Input
+                                  type="text"
                                   value={detalle.medidas || ""}
                                   onChange={(e) => handleDetalleChange(index, "medidas", e.target.value)}
-                                  placeholder="Ej: S, M, L, XL..."
+                                  placeholder="M, L, XL..."
                                 />
                               </div>
-                              <div>
+                              <div className="space-y-2">
                                 <Label>Observaciones</Label>
                                 <Input
+                                  type="text"
                                   value={detalle.observaciones || ""}
                                   onChange={(e) => handleDetalleChange(index, "observaciones", e.target.value)}
-                                  placeholder="Notas adicionales..."
+                                  placeholder="Notas..."
                                 />
                               </div>
                             </div>
@@ -592,7 +616,7 @@ export function PedidoFormDialog({
                             <div className="relative">
                               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                               <Input
-                                placeholder="Buscar por nombre, categoría..."
+                                placeholder="Buscar por nombre o categoría..."
                                 value={activeSearchIndex === index ? productoSearch : ""}
                                 onChange={(e) => {
                                   setActiveSearchIndex(index)
@@ -611,8 +635,8 @@ export function PedidoFormDialog({
                                       <TableHead>Categoría</TableHead>
                                       <TableHead>Talla</TableHead>
                                       <TableHead>Sexo</TableHead>
-                                      <TableHead>Precio</TableHead>
-                                      <TableHead>Stock</TableHead>
+                                      <TableHead className="text-right">Precio</TableHead>
+                                      <TableHead className="text-right">Stock</TableHead>
                                       <TableHead></TableHead>
                                     </TableRow>
                                   </TableHeader>
@@ -634,20 +658,16 @@ export function PedidoFormDialog({
                                           <TableCell>{producto.categoria}</TableCell>
                                           <TableCell>{producto.talla || "-"}</TableCell>
                                           <TableCell>
-                                            <Badge variant="outline">
-                                              {producto.sexo === "M" ? "Masculino" : "Femenino"}
-                                            </Badge>
+                                            {producto.sexo && (
+                                              <Badge variant={producto.sexo === "M" ? "default" : "secondary"}>
+                                                {producto.sexo}
+                                              </Badge>
+                                            )}
                                           </TableCell>
-                                          <TableCell className="font-medium text-green-600">
-                                            ${producto.precio?.toLocaleString()}
+                                          <TableCell className="text-right">
+                                            ${producto.precio?.toLocaleString("es-CO") ?? 0}
                                           </TableCell>
-                                          <TableCell>
-                                            <Badge
-                                              variant={producto.cantidad_existencia > 0 ? "default" : "destructive"}
-                                            >
-                                              {producto.cantidad_existencia}
-                                            </Badge>
-                                          </TableCell>
+                                          <TableCell className="text-right">{producto.cantidad_existencia}</TableCell>
                                           <TableCell>
                                             <Button size="sm" variant="ghost">
                                               Seleccionar
@@ -663,72 +683,75 @@ export function PedidoFormDialog({
                           </div>
                         ) : (
                           <div className="space-y-4">
-                            <div className="flex items-center justify-between p-3 border rounded-lg bg-background">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
+                            {/* Producto seleccionado - muestra todos los datos */}
+                            <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+                              <div className="flex items-center justify-between">
+                                <div>
                                   <p className="font-medium">{(detalle.item as Producto).nombre}</p>
-                                  <Badge variant="outline">{(detalle.item as Producto).categoria}</Badge>
-                                  <Badge variant="secondary">
-                                    {(detalle.item as Producto).sexo === "M" ? "Masculino" : "Femenino"}
-                                  </Badge>
+                                  <p className="text-sm text-muted-foreground">
+                                    {(detalle.item as Producto).categoria} | Talla:{" "}
+                                    {(detalle.item as Producto).talla || "N/A"} | Sexo:{" "}
+                                    {(detalle.item as Producto).sexo || "N/A"} | Stock:{" "}
+                                    {(detalle.item as Producto).cantidad_existencia}
+                                  </p>
+                                  <p className="text-sm font-medium text-green-700">
+                                    Precio: ${(detalle.item as Producto).precio?.toLocaleString("es-CO") ?? 0}
+                                  </p>
                                 </div>
-                                <p className="text-sm text-muted-foreground">
-                                  {(detalle.item as Producto).descripcion} | Talla:{" "}
-                                  {(detalle.item as Producto).talla || "N/A"} | Stock:{" "}
-                                  {(detalle.item as Producto).cantidad_existencia}
-                                </p>
-                                <p className="text-sm font-medium text-green-600">
-                                  Precio: ${(detalle.item as Producto).precio?.toLocaleString()}
-                                </p>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const newDetalles = [...detalles]
+                                    newDetalles[index] = {
+                                      ...newDetalles[index],
+                                      cod_producto: 0,
+                                      item: undefined,
+                                      precio_unidad: 0,
+                                    }
+                                    setDetalles(newDetalles)
+                                  }}
+                                >
+                                  Cambiar
+                                </Button>
                               </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  const newDetalles = [...detalles]
-                                  newDetalles[index] = {
-                                    ...newDetalles[index],
-                                    cod_producto: 0,
-                                    precio_unidad: 0,
-                                    item: undefined,
-                                  }
-                                  setDetalles(newDetalles)
-                                }}
-                              >
-                                Cambiar
-                              </Button>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                              <div>
+                            {/* Campos para producto: solo Cantidad y Observaciones (precio viene del producto) */}
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                              <div className="space-y-2">
+                                <Label>Precio (fijo)</Label>
+                                <Input
+                                  type="text"
+                                  value={`$${detalle.precio_unidad?.toLocaleString("es-CO") ?? 0}`}
+                                  disabled
+                                  className="bg-muted"
+                                />
+                              </div>
+                              <div className="space-y-2">
                                 <Label>Cantidad *</Label>
                                 <Input
                                   type="text"
                                   inputMode="numeric"
                                   value={detalle.cantidad || ""}
-                                  onChange={(e) => {
-                                    const value = e.target.value.replace(/[^0-9]/g, "")
-                                    handleDetalleChange(index, "cantidad", Number.parseInt(value) || 0)
-                                  }}
+                                  onChange={(e) =>
+                                    handleDetalleChange(
+                                      index,
+                                      "cantidad",
+                                      Number.parseInt(handleNumericInput(e.target.value)) || 1,
+                                    )
+                                  }
                                   placeholder="1"
                                 />
                               </div>
-                              <div>
-                                <Label>Precio Unidad</Label>
-                                <Input
-                                  type="text"
-                                  value={`$${detalle.precio_unidad?.toLocaleString()}`}
-                                  disabled
-                                  className="bg-muted"
-                                />
-                              </div>
-                              <div>
+                              <div className="space-y-2">
                                 <Label>Observaciones</Label>
                                 <Input
+                                  type="text"
                                   value={detalle.observaciones || ""}
                                   onChange={(e) => handleDetalleChange(index, "observaciones", e.target.value)}
-                                  placeholder="Notas adicionales..."
+                                  placeholder="Notas..."
                                 />
                               </div>
                             </div>
@@ -737,42 +760,53 @@ export function PedidoFormDialog({
                       </>
                     )}
 
-                    {detalle.cantidad > 0 && detalle.precio_unidad > 0 && (
-                      <div className="text-right text-sm pt-2 border-t">
-                        Subtotal:{" "}
-                        <span className="font-medium text-lg">
-                          ${(detalle.cantidad * detalle.precio_unidad).toLocaleString()}
-                        </span>
+                    {/* Subtotal del item */}
+                    {detalle.cod_producto > 0 && (
+                      <div className="text-right pt-2 border-t">
+                        <p className="text-sm text-muted-foreground">
+                          Subtotal:{" "}
+                          <span className="font-medium text-foreground">
+                            ${(detalle.cantidad * detalle.precio_unidad).toLocaleString("es-CO")}
+                          </span>
+                        </p>
                       </div>
                     )}
                   </div>
                 ))}
               </div>
             )}
-
-            {/* Total */}
-            {detalles.length > 0 && (
-              <div className="flex justify-between items-center pt-4 border-t">
-                <div>
-                  <span className="text-muted-foreground">{detalles.length} item(s)</span>
-                </div>
-                <div className="text-right space-y-1">
-                  <p className="text-sm text-muted-foreground">
-                    Total:{" "}
-                    <span className="font-bold text-lg text-foreground">${calcularTotal().toLocaleString()}</span>
-                  </p>
-                  {abonoNumerico > 0 && (
-                    <p className="text-sm">
-                      Pendiente:{" "}
-                      <span className="font-medium text-destructive">
-                        ${(calcularTotal() - abonoNumerico).toLocaleString()}
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
+
+          {/* Resumen */}
+          {detalles.length > 0 && (
+            <div className="border-t pt-4 space-y-2">
+              <div className="flex justify-between text-lg font-bold">
+                <span>Total del Pedido:</span>
+                <span>${totalPedido.toLocaleString("es-CO")}</span>
+              </div>
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>Abono:</span>
+                <span className={abonoExcedido ? "text-destructive" : ""}>
+                  ${abonoNumerico.toLocaleString("es-CO")}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm font-medium">
+                <span>Saldo pendiente:</span>
+                <span>${Math.max(0, totalPedido - abonoNumerico).toLocaleString("es-CO")}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Alerta si abono excede */}
+          {abonoExcedido && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                El abono (${abonoNumerico.toLocaleString("es-CO")}) no puede ser mayor al total del pedido ($
+                {totalPedido.toLocaleString("es-CO")})
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
 
         <DialogFooter>
@@ -780,8 +814,9 @@ export function PedidoFormDialog({
             Cancelar
           </Button>
           <Button
+            type="button"
             onClick={handleSubmit}
-            disabled={loading || !clienteId || !fechaEncargo || !fechaEntrega || detalles.length === 0}
+            disabled={loading || !clienteId || !fechaEntrega || detalles.length === 0 || abonoExcedido}
           >
             {loading ? "Guardando..." : editingPedido ? "Actualizar" : "Crear Pedido"}
           </Button>

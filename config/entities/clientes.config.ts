@@ -5,7 +5,6 @@ import type { Cliente } from "@/lib/types"
 export const clientesColumns: Column<Cliente>[] = [
   { key: "documento", header: "Documento" },
   { key: "nombre", header: "Nombre" },
-  { key: "direccion", header: "Dirección" },
   { key: "telefono", header: "Teléfono" },
 ]
 

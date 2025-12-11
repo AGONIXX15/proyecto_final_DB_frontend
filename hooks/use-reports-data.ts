@@ -6,7 +6,6 @@ import type {
   Cliente,
   ReporteProductosPendientes,
   ReporteProductosCliente,
-  ReporteProductosDisponibles,
   ReporteColegioUniforme,
   ReporteVentasColegio,
   ReporteTotalVentas,
@@ -15,7 +14,6 @@ import { useToast } from "@/hooks/use-toast"
 
 export interface ReportsData {
   productosPendientes: ReporteProductosPendientes[]
-  productosDisponibles: ReporteProductosDisponibles[]
   colegiosUniformes: ReporteColegioUniforme[]
   ventasColegio: ReporteVentasColegio[]
   totalVentas: ReporteTotalVentas | null
@@ -32,7 +30,6 @@ export interface ReportsStats {
 export function useReportsData() {
   const [data, setData] = useState<ReportsData>({
     productosPendientes: [],
-    productosDisponibles: [],
     colegiosUniformes: [],
     ventasColegio: [],
     totalVentas: null,
@@ -46,18 +43,15 @@ export function useReportsData() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true)
-      const [productosPendientes, productosDisponibles, colegiosUniformes, ventasColegio, totalVentas, clientes] =
-        await Promise.all([
-          api.reportes.productosPendientes().catch(() => []),
-          api.reportes.productosDisponibles().catch(() => []),
-          api.reportes.colegiosUniformes().catch(() => []),
-          api.reportes.ventasColegio().catch(() => []),
-          api.reportes.totalVentas().catch(() => null),
-          api.clientes.getAll().catch(() => []),
-        ])
+      const [productosPendientes, colegiosUniformes, ventasColegio, totalVentas, clientes] = await Promise.all([
+        api.reportes.productosPendientes().catch(() => []),
+        api.reportes.colegiosUniformes().catch(() => []),
+        api.reportes.ventasColegio().catch(() => []),
+        api.reportes.totalVentas().catch(() => null),
+        api.clientes.getAll().catch(() => []),
+      ])
       setData({
         productosPendientes: productosPendientes ?? [],
-        productosDisponibles: productosDisponibles ?? [],
         colegiosUniformes: colegiosUniformes ?? [],
         ventasColegio: ventasColegio ?? [],
         totalVentas,

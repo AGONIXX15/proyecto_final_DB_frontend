@@ -3,12 +3,12 @@
 import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Package, Users, School, DollarSign, RefreshCw, ClipboardList, Boxes, Building } from "lucide-react"
+import { Package, Users, School, DollarSign, RefreshCw, ClipboardList, Building, Search } from "lucide-react"
 import { useReportsData } from "@/hooks/use-reports-data"
 
 function StatsCards({
@@ -79,11 +79,20 @@ function LoadingSkeleton() {
 
 export default function ReportesPage() {
   const { data, productosCliente, loading, loadingCliente, stats, loadProductosCliente, refresh } = useReportsData()
-  const [selectedCliente, setSelectedCliente] = useState<string>("")
+  const [clienteSearch, setClienteSearch] = useState("")
+  const [selectedClienteDoc, setSelectedClienteDoc] = useState<number | null>(null)
 
-  const handleClienteChange = (value: string) => {
-    setSelectedCliente(value)
-    loadProductosCliente(Number(value))
+  const filteredClientes = data.clientes.filter(
+    (c) =>
+      c.nombre.toLowerCase().includes(clienteSearch.toLowerCase()) || c.documento.toString().includes(clienteSearch),
+  )
+
+  const selectedCliente = data.clientes.find((c) => c.documento === selectedClienteDoc)
+
+  const handleSelectCliente = (documento: number) => {
+    setSelectedClienteDoc(documento)
+    setClienteSearch("")
+    loadProductosCliente(documento)
   }
 
   if (loading) return <LoadingSkeleton />
@@ -104,7 +113,7 @@ export default function ReportesPage() {
       <StatsCards stats={stats} />
 
       <Tabs defaultValue="pendientes" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
+        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
           <TabsTrigger value="pendientes" className="gap-2">
             <Package className="h-4 w-4" />
             <span className="hidden sm:inline">Pendientes</span>
@@ -112,10 +121,6 @@ export default function ReportesPage() {
           <TabsTrigger value="cliente" className="gap-2">
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Por Cliente</span>
-          </TabsTrigger>
-          <TabsTrigger value="disponibles" className="gap-2">
-            <Boxes className="h-4 w-4" />
-            <span className="hidden sm:inline">Disponibles</span>
           </TabsTrigger>
           <TabsTrigger value="colegios" className="gap-2">
             <School className="h-4 w-4" />
@@ -150,90 +155,6 @@ export default function ReportesPage() {
                         </div>
                         <CardDescription>
                           Cliente: {pedido.cliente_nombre} ({pedido.cliente_documento}) | Entrega:{" "}
-                          {new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Producto</TableHead>
-                              <TableHead>Tipo</TableHead>
-                              <TableHead>Cantidad</TableHead>
-                              <TableHead>Medidas</TableHead>
-                              <TableHead className="text-right">Precio Unit.</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {pedido.productos.map((prod, idx) => (
-                              <TableRow key={idx}>
-                                <TableCell className="font-medium">{prod.nombre}</TableCell>
-                                <TableCell>
-                                  <Badge variant="outline">{prod.tipo_producto}</Badge>
-                                </TableCell>
-                                <TableCell>{prod.cantidad}</TableCell>
-                                <TableCell>{prod.medidas || "-"}</TableCell>
-                                <TableCell className="text-right">
-                                  ${prod.precio_unidad?.toLocaleString("es-CO") ?? 0}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Productos por Cliente */}
-        <TabsContent value="cliente">
-          <Card>
-            <CardHeader>
-              <CardTitle>Productos por Cliente</CardTitle>
-              <CardDescription>Historial de productos pedidos por un cliente específico</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Select value={selectedCliente} onValueChange={handleClienteChange}>
-                <SelectTrigger className="w-full max-w-sm">
-                  <SelectValue placeholder="Seleccionar cliente" />
-                </SelectTrigger>
-                <SelectContent>
-                  {data.clientes.map((cliente) => (
-                    <SelectItem key={cliente.documento} value={String(cliente.documento)}>
-                      {cliente.nombre} - {cliente.documento}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {loadingCliente ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-20 w-full" />
-                  <Skeleton className="h-20 w-full" />
-                </div>
-              ) : !productosCliente || productosCliente.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">
-                  {selectedCliente
-                    ? "No hay pedidos para este cliente"
-                    : "Selecciona un cliente para ver sus productos"}
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  {productosCliente.map((pedido) => (
-                    <Card key={pedido.num_pedido}>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="text-lg">Pedido #{pedido.num_pedido}</CardTitle>
-                          <Badge variant={pedido.estado === "Entregado" ? "default" : "secondary"}>
-                            {pedido.estado}
-                          </Badge>
-                        </div>
-                        <CardDescription>
-                          Fecha: {new Date(pedido.fecha_encargo).toLocaleDateString("es-CO")} | Entrega:{" "}
                           {new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}
                         </CardDescription>
                       </CardHeader>
@@ -277,61 +198,151 @@ export default function ReportesPage() {
           </Card>
         </TabsContent>
 
-        {/* Productos Disponibles */}
-        <TabsContent value="disponibles">
+        <TabsContent value="cliente">
           <Card>
             <CardHeader>
-              <CardTitle>Productos Disponibles</CardTitle>
-              <CardDescription>Inventario de productos con existencias</CardDescription>
+              <CardTitle>Productos por Cliente</CardTitle>
+              <CardDescription>Historial de pedidos y productos por cliente</CardDescription>
             </CardHeader>
-            <CardContent>
-              {!data.productosDisponibles || data.productosDisponibles.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No hay productos disponibles</p>
+            <CardContent className="space-y-4">
+              {/* Buscador mejorado */}
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar cliente por nombre o documento..."
+                    value={clienteSearch}
+                    onChange={(e) => setClienteSearch(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+
+                {clienteSearch && !selectedCliente && (
+                  <div className="border rounded-lg max-h-48 overflow-y-auto">
+                    {filteredClientes.length === 0 ? (
+                      <p className="p-3 text-sm text-muted-foreground text-center">No se encontraron clientes</p>
+                    ) : (
+                      filteredClientes.slice(0, 8).map((cliente) => (
+                        <button
+                          key={cliente.documento}
+                          type="button"
+                          className="w-full p-3 text-left hover:bg-muted/50 transition-colors border-b last:border-b-0"
+                          onClick={() => handleSelectCliente(cliente.documento)}
+                        >
+                          <p className="font-medium">{cliente.nombre}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Documento: {cliente.documento} | Tel: {cliente.telefono}
+                          </p>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {selectedCliente && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+                    <div>
+                      <p className="font-medium">{selectedCliente.nombre}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Documento: {selectedCliente.documento} | Tel: {selectedCliente.telefono}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedClienteDoc(null)
+                        setClienteSearch("")
+                      }}
+                    >
+                      Cambiar
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {loadingCliente ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-20 w-full" />
+                </div>
+              ) : !productosCliente || productosCliente.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  {selectedClienteDoc
+                    ? "No hay pedidos para este cliente"
+                    : "Busca y selecciona un cliente para ver sus pedidos"}
+                </p>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Código</TableHead>
-                      <TableHead>Nombre</TableHead>
-                      <TableHead>Categoría</TableHead>
-                      <TableHead>Talla</TableHead>
-                      <TableHead>Sexo</TableHead>
-                      <TableHead className="text-right">Precio</TableHead>
-                      <TableHead className="text-right">Stock</TableHead>
-                      <TableHead>Estado</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.productosDisponibles.map((prod) => (
-                      <TableRow key={prod.cod_producto}>
-                        <TableCell>{prod.cod_producto}</TableCell>
-                        <TableCell className="font-medium">{prod.nombre}</TableCell>
-                        <TableCell>{prod.categoria || "-"}</TableCell>
-                        <TableCell>{prod.talla || "-"}</TableCell>
-                        <TableCell>
-                          {prod.sexo ? (
-                            <Badge variant={prod.sexo === "M" ? "default" : "secondary"}>
-                              {prod.sexo === "M" ? "M" : "F"}
-                            </Badge>
-                          ) : (
-                            "-"
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">${prod.precio?.toLocaleString("es-CO") ?? 0}</TableCell>
-                        <TableCell className="text-right">
-                          <Badge variant={prod.cantidad_existencia > 0 ? "default" : "destructive"}>
-                            {prod.cantidad_existencia}
+                <div className="space-y-4">
+                  {productosCliente.map((pedido) => (
+                    <Card key={pedido.num_pedido} className="border-l-4 border-l-primary">
+                      <CardHeader className="pb-2">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            <Package className="h-5 w-5" />
+                            Pedido #{pedido.num_pedido}
+                          </CardTitle>
+                          <Badge variant={pedido.estado === "Entregado" ? "default" : "secondary"}>
+                            {pedido.estado}
                           </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={prod.estado === "activo" ? "default" : "secondary"}>
-                            {prod.estado || "N/A"}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                        </div>
+                        <CardDescription className="flex flex-wrap gap-x-4 gap-y-1">
+                          <span>Encargo: {new Date(pedido.fecha_encargo).toLocaleDateString("es-CO")}</span>
+                          <span>Entrega: {new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}</span>
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        {!pedido.productos || pedido.productos.length === 0 ? (
+                          <p className="text-muted-foreground text-sm">Sin productos en este pedido</p>
+                        ) : (
+                          <div className="space-y-3">
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Producto</TableHead>
+                                  <TableHead>Tipo</TableHead>
+                                  <TableHead className="text-center">Cantidad</TableHead>
+                                  <TableHead>Talla/Medidas</TableHead>
+                                  <TableHead className="text-right">Precio Unit.</TableHead>
+                                  <TableHead className="text-right">Subtotal</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {pedido.productos.map((prod, idx) => (
+                                  <TableRow key={idx}>
+                                    <TableCell className="font-medium">{prod.nombre}</TableCell>
+                                    <TableCell>
+                                      <Badge variant={prod.tipo_producto === "uniforme" ? "default" : "secondary"}>
+                                        {prod.tipo_producto}
+                                      </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-center">{prod.cantidad}</TableCell>
+                                    <TableCell>{prod.medidas || "-"}</TableCell>
+                                    <TableCell className="text-right">
+                                      ${prod.precio_unidad?.toLocaleString("es-CO") ?? 0}
+                                    </TableCell>
+                                    <TableCell className="text-right font-medium">
+                                      ${((prod.precio_unidad ?? 0) * prod.cantidad).toLocaleString("es-CO")}
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                            <div className="flex justify-end pt-2 border-t">
+                              <p className="text-lg font-bold">
+                                Total: $
+                                {pedido.productos
+                                  .reduce((sum, p) => sum + (p.precio_unidad ?? 0) * p.cantidad, 0)
+                                  .toLocaleString("es-CO")}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
               )}
             </CardContent>
           </Card>
@@ -420,18 +431,20 @@ export default function ReportesPage() {
                           </div>
                           <div className="text-right">
                             <p className="text-2xl font-bold">${colegio.total_ventas?.toLocaleString("es-CO") ?? 0}</p>
-                            <p className="text-sm text-muted-foreground">{colegio.total_pedidos} pedidos</p>
+                            <p className="text-sm text-muted-foreground">{colegio.total_pedidos ?? 0} pedidos</p>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent>
-                        {colegio.pedidos?.length > 0 && (
+                        {!colegio.pedidos || colegio.pedidos.length === 0 ? (
+                          <p className="text-muted-foreground text-sm">Sin pedidos registrados</p>
+                        ) : (
                           <Table>
                             <TableHeader>
                               <TableRow>
-                                <TableHead>Pedido</TableHead>
-                                <TableHead>Fecha Encargo</TableHead>
-                                <TableHead>Fecha Entrega</TableHead>
+                                <TableHead>N° Pedido</TableHead>
+                                <TableHead>Cliente</TableHead>
+                                <TableHead>Fecha</TableHead>
                                 <TableHead>Estado</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                               </TableRow>
@@ -440,8 +453,8 @@ export default function ReportesPage() {
                               {colegio.pedidos.map((pedido) => (
                                 <TableRow key={pedido.num_pedido}>
                                   <TableCell className="font-medium">#{pedido.num_pedido}</TableCell>
+                                  <TableCell>{pedido.cliente_nombre}</TableCell>
                                   <TableCell>{new Date(pedido.fecha_encargo).toLocaleDateString("es-CO")}</TableCell>
-                                  <TableCell>{new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}</TableCell>
                                   <TableCell>
                                     <Badge variant={pedido.estado === "Entregado" ? "default" : "secondary"}>
                                       {pedido.estado}

@@ -47,9 +47,15 @@ export function useReportsData() {
         api.reportes.productosPendientes().catch(() => []),
         api.reportes.colegiosUniformes().catch(() => []),
         api.reportes.ventasColegio().catch(() => []),
-        api.reportes.totalVentas().catch(() => null),
+        api.reportes.totalVentas().catch((err) => {
+          console.log("[v0] Error cargando totalVentas:", err)
+          return null
+        }),
         api.clientes.getAll().catch(() => []),
       ])
+
+      console.log("[v0] totalVentas recibido:", totalVentas)
+
       setData({
         productosPendientes: productosPendientes ?? [],
         colegiosUniformes: colegiosUniformes ?? [],

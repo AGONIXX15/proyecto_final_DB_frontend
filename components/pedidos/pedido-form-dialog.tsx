@@ -13,11 +13,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Trash2, Package, Search, School, ShoppingBag, AlertCircle } from "lucide-react"
+import { Trash2, Package, Search, School, ShoppingBag, AlertCircle, CalendarDays, User, CreditCard } from "lucide-react"
 import type { Cliente, Uniforme, Producto, DetallePedido, Pedido, Colegio } from "@/lib/types"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
 
 interface DetalleItem {
   cod_producto: number
@@ -53,6 +55,14 @@ const toISODate = (dateString: string): string => {
   if (!dateString) return dateString
   if (dateString.includes("T")) return dateString
   return `${dateString}T00:00:00Z`
+}
+
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    minimumFractionDigits: 0,
+  }).format(value)
 }
 
 export function PedidoFormDialog({
@@ -97,8 +107,8 @@ export function PedidoFormDialog({
   const totalPedido = calcularTotal()
   const abonoNumerico = Number.parseFloat(abono) || 0
   const abonoExcedido = abonoNumerico > totalPedido && totalPedido > 0
+  const saldoPendiente = totalPedido - abonoNumerico
 
-  // Reset form when dialog opens/closes or editing item changes
   useEffect(() => {
     if (open) {
       if (editingPedido) {
@@ -129,7 +139,6 @@ export function PedidoFormDialog({
           setDetalles([])
         }
       } else {
-        // Reset for new pedido
         setClienteId(null)
         setClienteSearch("")
         setFechaEncargo(new Date().toISOString().split("T")[0])
@@ -212,7 +221,6 @@ export function PedidoFormDialog({
       return
     }
 
-    // Validar que el abono no exceda el total
     if (abonoExcedido) {
       return
     }
@@ -251,7 +259,6 @@ export function PedidoFormDialog({
 
   const selectedCliente = clientes.find((c) => c.documento === clienteId)
 
-  // Filtrar clientes por búsqueda
   const filteredClientes = clientes.filter(
     (c) =>
       c.nombre.toLowerCase().includes(clienteSearch.toLowerCase()) || c.documento.toString().includes(clienteSearch),
@@ -279,22 +286,25 @@ export function PedidoFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{editingPedido ? "Editar Pedido" : "Nuevo Pedido"}</DialogTitle>
+        <DialogHeader className="pb-4 border-b">
+          <DialogTitle className="text-2xl font-bold">
+            {editingPedido ? `Editar Pedido #${editingPedido.num_pedido}` : "Nuevo Pedido"}
+          </DialogTitle>
           <DialogDescription>
             {editingPedido ? "Modifica los datos del pedido y sus productos" : "Crea un nuevo pedido con sus productos"}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Información del pedido */}
-          <div className="space-y-4">
-            <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
-              Información del Pedido
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2 space-y-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <User className="h-5 w-5 text-primary" />
+                Información del Cliente
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
                 <Label>Cliente *</Label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -330,16 +340,16 @@ export function PedidoFormDialog({
                   </div>
                 )}
                 {selectedCliente && (
-                  <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+                  <div className="flex items-center justify-between p-4 border rounded-lg bg-primary/5 border-primary/20">
                     <div>
-                      <p className="font-medium">{selectedCliente.nombre}</p>
+                      <p className="font-semibold text-lg">{selectedCliente.nombre}</p>
                       <p className="text-sm text-muted-foreground">
-                        Doc: {selectedCliente.documento} | {selectedCliente.telefono}
+                        Documento: {selectedCliente.documento} | Tel: {selectedCliente.telefono}
                       </p>
                     </div>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => {
                         setClienteId(null)
@@ -351,477 +361,497 @@ export function PedidoFormDialog({
                   </div>
                 )}
               </div>
+            </CardContent>
+          </Card>
 
-              {/* Fechas */}
-              <div className="space-y-2">
-                <Label htmlFor="fecha_encargo">Fecha de Encargo *</Label>
-                <Input
-                  id="fecha_encargo"
-                  type="date"
-                  value={fechaEncargo}
-                  onChange={(e) => setFechaEncargo(e.target.value)}
-                />
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <CalendarDays className="h-5 w-5 text-primary" />
+                Fechas y Estado
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fecha_encargo">Fecha de Encargo *</Label>
+                  <Input
+                    id="fecha_encargo"
+                    type="date"
+                    value={fechaEncargo}
+                    onChange={(e) => setFechaEncargo(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="fecha_entrega">Fecha de Entrega *</Label>
+                  <Input
+                    id="fecha_entrega"
+                    type="date"
+                    value={fechaEntrega}
+                    onChange={(e) => setFechaEntrega(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="abono">Abono</Label>
+                  <Input
+                    id="abono"
+                    type="text"
+                    inputMode="decimal"
+                    value={abono}
+                    onChange={(e) => setAbono(handleNumericInput(e.target.value))}
+                    placeholder="0"
+                    className={abonoExcedido ? "border-destructive" : ""}
+                  />
+                  {abonoExcedido && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      Excede el total
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="estado">Estado</Label>
+                  <Select value={estado} onValueChange={setEstado}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Pendiente">Pendiente</SelectItem>
+                      <SelectItem value="En Proceso">En Proceso</SelectItem>
+                      <SelectItem value="Completado">Completado</SelectItem>
+                      <SelectItem value="Entregado">Entregado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
+            </CardContent>
+          </Card>
 
-              <div className="space-y-2">
-                <Label htmlFor="fecha_entrega">Fecha de Entrega *</Label>
-                <Input
-                  id="fecha_entrega"
-                  type="date"
-                  value={fechaEntrega}
-                  onChange={(e) => setFechaEntrega(e.target.value)}
-                />
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Package className="h-5 w-5 text-primary" />
+                  Productos del Pedido
+                </CardTitle>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => handleAddDetalle("uniforme")}>
+                    <School className="h-4 w-4 mr-1" />
+                    Uniforme
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => handleAddDetalle("producto")}>
+                    <ShoppingBag className="h-4 w-4 mr-1" />
+                    Producto
+                  </Button>
+                </div>
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="abono">Abono</Label>
-                <Input
-                  id="abono"
-                  type="text"
-                  inputMode="decimal"
-                  value={abono}
-                  onChange={(e) => setAbono(handleNumericInput(e.target.value))}
-                  placeholder="0"
-                  className={abonoExcedido ? "border-destructive" : ""}
-                />
-                {abonoExcedido && (
-                  <p className="text-sm text-destructive flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
-                    El abono no puede ser mayor al total (${totalPedido.toLocaleString("es-CO")})
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="estado">Estado</Label>
-                <Select value={estado} onValueChange={setEstado}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Pendiente">Pendiente</SelectItem>
-                    <SelectItem value="En Proceso">En Proceso</SelectItem>
-                    <SelectItem value="Completado">Completado</SelectItem>
-                    <SelectItem value="Entregado">Entregado</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-
-          {/* Productos del pedido */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
-                Productos del Pedido
-              </h3>
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => handleAddDetalle("uniforme")}>
-                  <School className="h-4 w-4 mr-1" />
-                  Uniforme
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleAddDetalle("producto")}>
-                  <ShoppingBag className="h-4 w-4 mr-1" />
-                  Producto
-                </Button>
-              </div>
-            </div>
-
-            {detalles.length === 0 ? (
-              <div className="border border-dashed rounded-lg p-8 text-center text-muted-foreground">
-                <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                <p>No hay productos agregados</p>
-                <p className="text-sm">Haz clic en "Uniforme" o "Producto" para comenzar</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {detalles.map((detalle, index) => (
-                  <div key={index} className="border rounded-lg p-4 space-y-4 bg-muted/30">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium flex items-center gap-2">
-                        {detalle.tipo_producto === "uniforme" ? (
-                          <Badge variant="secondary" className="bg-blue-100 text-blue-700">
-                            <School className="h-3 w-3 mr-1" />
-                            Uniforme
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="bg-green-100 text-green-700">
-                            <ShoppingBag className="h-3 w-3 mr-1" />
-                            Producto
-                          </Badge>
-                        )}
-                        Item #{index + 1}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemoveDetalle(index)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-
-                    {detalle.tipo_producto === "uniforme" && (
-                      <>
-                        {!detalle.item ? (
-                          <div className="space-y-2">
-                            <Label>Buscar Uniforme *</Label>
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="Buscar por tipo, color o colegio..."
-                                value={activeSearchIndex === index ? uniformeSearch : ""}
-                                onChange={(e) => {
-                                  setActiveSearchIndex(index)
-                                  setUniformeSearch(e.target.value)
-                                }}
-                                onFocus={() => setActiveSearchIndex(index)}
-                                className="pl-9"
-                              />
-                            </div>
-                            {activeSearchIndex === index && (
-                              <div className="border rounded-lg overflow-hidden">
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow>
-                                      <TableHead>Tipo</TableHead>
-                                      <TableHead>Color</TableHead>
-                                      <TableHead>Tela</TableHead>
-                                      <TableHead>Colegio</TableHead>
-                                      <TableHead></TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {filteredUniformes.length === 0 ? (
-                                      <TableRow>
-                                        <TableCell colSpan={5} className="text-center text-muted-foreground">
-                                          No se encontraron uniformes
-                                        </TableCell>
-                                      </TableRow>
-                                    ) : (
-                                      filteredUniformes.slice(0, 5).map((uniforme) => (
-                                        <TableRow
-                                          key={uniforme.id_uniforme}
-                                          className="cursor-pointer hover:bg-muted/50"
-                                          onClick={() => handleSelectUniforme(index, uniforme)}
-                                        >
-                                          <TableCell className="font-medium">{uniforme.tipo_uniforme}</TableCell>
-                                          <TableCell>{uniforme.color}</TableCell>
-                                          <TableCell>{uniforme.tipo_tela}</TableCell>
-                                          <TableCell>
-                                            <Badge variant="outline">{uniforme.nombre_colegio}</Badge>
-                                          </TableCell>
-                                          <TableCell>
-                                            <Button size="sm" variant="ghost">
-                                              Seleccionar
-                                            </Button>
-                                          </TableCell>
-                                        </TableRow>
-                                      ))
-                                    )}
-                                  </TableBody>
-                                </Table>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            {/* Uniforme seleccionado */}
-                            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="font-medium">{(detalle.item as Uniforme).tipo_uniforme}</p>
-                                  <p className="text-sm text-muted-foreground">
-                                    {(detalle.item as Uniforme).color} | {(detalle.item as Uniforme).tipo_tela} |{" "}
-                                    {getColegioNombre((detalle.item as Uniforme).id_colegio)}
-                                  </p>
-                                </div>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    const newDetalles = [...detalles]
-                                    newDetalles[index] = { ...newDetalles[index], cod_producto: 0, item: undefined }
-                                    setDetalles(newDetalles)
-                                  }}
-                                >
-                                  Cambiar
-                                </Button>
-                              </div>
-                            </div>
-
-                            {/* Campos para uniforme: Precio, Cantidad, Talla, Observaciones */}
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                              <div className="space-y-2">
-                                <Label>Precio *</Label>
-                                <Input
-                                  type="text"
-                                  inputMode="decimal"
-                                  value={detalle.precio_unidad || ""}
-                                  onChange={(e) =>
-                                    handleDetalleChange(
-                                      index,
-                                      "precio_unidad",
-                                      Number.parseFloat(handleNumericInput(e.target.value)) || 0,
-                                    )
-                                  }
-                                  placeholder="0"
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>Cantidad *</Label>
-                                <Input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={detalle.cantidad || ""}
-                                  onChange={(e) =>
-                                    handleDetalleChange(
-                                      index,
-                                      "cantidad",
-                                      Number.parseInt(handleNumericInput(e.target.value)) || 1,
-                                    )
-                                  }
-                                  placeholder="1"
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>Talla</Label>
-                                <Input
-                                  type="text"
-                                  value={detalle.medidas || ""}
-                                  onChange={(e) => handleDetalleChange(index, "medidas", e.target.value)}
-                                  placeholder="M, L, XL..."
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>Observaciones</Label>
-                                <Input
-                                  type="text"
-                                  value={detalle.observaciones || ""}
-                                  onChange={(e) => handleDetalleChange(index, "observaciones", e.target.value)}
-                                  placeholder="Notas..."
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    {detalle.tipo_producto === "producto" && (
-                      <>
-                        {!detalle.item ? (
-                          <div className="space-y-2">
-                            <Label>Buscar Producto *</Label>
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="Buscar por nombre o categoría..."
-                                value={activeSearchIndex === index ? productoSearch : ""}
-                                onChange={(e) => {
-                                  setActiveSearchIndex(index)
-                                  setProductoSearch(e.target.value)
-                                }}
-                                onFocus={() => setActiveSearchIndex(index)}
-                                className="pl-9"
-                              />
-                            </div>
-                            {activeSearchIndex === index && (
-                              <div className="border rounded-lg overflow-hidden">
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow>
-                                      <TableHead>Nombre</TableHead>
-                                      <TableHead>Categoría</TableHead>
-                                      <TableHead>Talla</TableHead>
-                                      <TableHead>Sexo</TableHead>
-                                      <TableHead className="text-right">Precio</TableHead>
-                                      <TableHead className="text-right">Stock</TableHead>
-                                      <TableHead></TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {filteredProductos.length === 0 ? (
-                                      <TableRow>
-                                        <TableCell colSpan={7} className="text-center text-muted-foreground">
-                                          No se encontraron productos
-                                        </TableCell>
-                                      </TableRow>
-                                    ) : (
-                                      filteredProductos.slice(0, 5).map((producto) => (
-                                        <TableRow
-                                          key={producto.cod_producto}
-                                          className="cursor-pointer hover:bg-muted/50"
-                                          onClick={() => handleSelectProducto(index, producto)}
-                                        >
-                                          <TableCell className="font-medium">{producto.nombre}</TableCell>
-                                          <TableCell>{producto.categoria}</TableCell>
-                                          <TableCell>{producto.talla || "-"}</TableCell>
-                                          <TableCell>
-                                            {producto.sexo && (
-                                              <Badge variant={producto.sexo === "M" ? "default" : "secondary"}>
-                                                {producto.sexo}
-                                              </Badge>
-                                            )}
-                                          </TableCell>
-                                          <TableCell className="text-right">
-                                            ${producto.precio?.toLocaleString("es-CO") ?? 0}
-                                          </TableCell>
-                                          <TableCell className="text-right">{producto.cantidad_existencia}</TableCell>
-                                          <TableCell>
-                                            <Button size="sm" variant="ghost">
-                                              Seleccionar
-                                            </Button>
-                                          </TableCell>
-                                        </TableRow>
-                                      ))
-                                    )}
-                                  </TableBody>
-                                </Table>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            {/* Producto seleccionado - muestra todos los datos */}
-                            <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="font-medium">{(detalle.item as Producto).nombre}</p>
-                                  <p className="text-sm text-muted-foreground">
-                                    {(detalle.item as Producto).categoria} | Talla:{" "}
-                                    {(detalle.item as Producto).talla || "N/A"} | Sexo:{" "}
-                                    {(detalle.item as Producto).sexo || "N/A"} | Stock:{" "}
-                                    {(detalle.item as Producto).cantidad_existencia}
-                                  </p>
-                                  <p className="text-sm font-medium text-green-700">
-                                    Precio: ${(detalle.item as Producto).precio?.toLocaleString("es-CO") ?? 0}
-                                  </p>
-                                </div>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    const newDetalles = [...detalles]
-                                    newDetalles[index] = {
-                                      ...newDetalles[index],
-                                      cod_producto: 0,
-                                      item: undefined,
-                                      precio_unidad: 0,
-                                    }
-                                    setDetalles(newDetalles)
-                                  }}
-                                >
-                                  Cambiar
-                                </Button>
-                              </div>
-                            </div>
-
-                            {/* Campos para producto: solo Cantidad y Observaciones (precio viene del producto) */}
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                              <div className="space-y-2">
-                                <Label>Precio (fijo)</Label>
-                                <Input
-                                  type="text"
-                                  value={`$${detalle.precio_unidad?.toLocaleString("es-CO") ?? 0}`}
-                                  disabled
-                                  className="bg-muted"
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>Cantidad *</Label>
-                                <Input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={detalle.cantidad || ""}
-                                  onChange={(e) =>
-                                    handleDetalleChange(
-                                      index,
-                                      "cantidad",
-                                      Number.parseInt(handleNumericInput(e.target.value)) || 1,
-                                    )
-                                  }
-                                  placeholder="1"
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>Observaciones</Label>
-                                <Input
-                                  type="text"
-                                  value={detalle.observaciones || ""}
-                                  onChange={(e) => handleDetalleChange(index, "observaciones", e.target.value)}
-                                  placeholder="Notas..."
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    {/* Subtotal del item */}
-                    {detalle.cod_producto > 0 && (
-                      <div className="text-right pt-2 border-t">
-                        <p className="text-sm text-muted-foreground">
-                          Subtotal:{" "}
-                          <span className="font-medium text-foreground">
-                            ${(detalle.cantidad * detalle.precio_unidad).toLocaleString("es-CO")}
-                          </span>
-                        </p>
+            </CardHeader>
+            <CardContent>
+              {detalles.length === 0 ? (
+                <div className="border border-dashed rounded-lg p-8 text-center text-muted-foreground">
+                  <Package className="h-12 w-12 mx-auto mb-3 opacity-40" />
+                  <p className="font-medium">No hay productos agregados</p>
+                  <p className="text-sm">Haz clic en "Uniforme" o "Producto" para comenzar</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {detalles.map((detalle, index) => (
+                    <div key={index} className="border rounded-lg p-4 space-y-4 bg-muted/20">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium flex items-center gap-2">
+                          {detalle.tipo_producto === "uniforme" ? (
+                            <Badge
+                              variant="secondary"
+                              className="bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
+                            >
+                              <School className="h-3 w-3 mr-1" />
+                              Uniforme
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="secondary"
+                              className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                            >
+                              <ShoppingBag className="h-3 w-3 mr-1" />
+                              Producto
+                            </Badge>
+                          )}
+                          Item #{index + 1}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveDetalle(index)}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
 
-          {/* Resumen */}
+                      {detalle.tipo_producto === "uniforme" && (
+                        <>
+                          {!detalle.item ? (
+                            <div className="space-y-2">
+                              <Label>Buscar Uniforme *</Label>
+                              <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                  placeholder="Buscar por tipo, color o colegio..."
+                                  value={activeSearchIndex === index ? uniformeSearch : ""}
+                                  onChange={(e) => {
+                                    setActiveSearchIndex(index)
+                                    setUniformeSearch(e.target.value)
+                                  }}
+                                  onFocus={() => setActiveSearchIndex(index)}
+                                  className="pl-9"
+                                />
+                              </div>
+                              {activeSearchIndex === index && (
+                                <div className="border rounded-lg overflow-hidden">
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow>
+                                        <TableHead>Tipo</TableHead>
+                                        <TableHead>Color</TableHead>
+                                        <TableHead>Tela</TableHead>
+                                        <TableHead>Colegio</TableHead>
+                                        <TableHead></TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {filteredUniformes.length === 0 ? (
+                                        <TableRow>
+                                          <TableCell colSpan={5} className="text-center text-muted-foreground">
+                                            No se encontraron uniformes
+                                          </TableCell>
+                                        </TableRow>
+                                      ) : (
+                                        filteredUniformes.slice(0, 5).map((uniforme) => (
+                                          <TableRow
+                                            key={uniforme.id_uniforme}
+                                            className="cursor-pointer hover:bg-muted/50"
+                                            onClick={() => handleSelectUniforme(index, uniforme)}
+                                          >
+                                            <TableCell className="font-medium">{uniforme.tipo_uniforme}</TableCell>
+                                            <TableCell>{uniforme.color}</TableCell>
+                                            <TableCell>{uniforme.tipo_tela}</TableCell>
+                                            <TableCell>
+                                              <Badge variant="outline">{uniforme.nombre_colegio}</Badge>
+                                            </TableCell>
+                                            <TableCell>
+                                              <Button size="sm" variant="ghost">
+                                                Seleccionar
+                                              </Button>
+                                            </TableCell>
+                                          </TableRow>
+                                        ))
+                                      )}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="space-y-4">
+                              <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <p className="font-semibold">{(detalle.item as Uniforme).tipo_uniforme}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {(detalle.item as Uniforme).color} | {(detalle.item as Uniforme).tipo_tela} |{" "}
+                                      {getColegioNombre((detalle.item as Uniforme).id_colegio)}
+                                    </p>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const newDetalles = [...detalles]
+                                      newDetalles[index] = { ...newDetalles[index], cod_producto: 0, item: undefined }
+                                      setDetalles(newDetalles)
+                                    }}
+                                  >
+                                    Cambiar
+                                  </Button>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Precio *</Label>
+                                  <Input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={detalle.precio_unidad}
+                                    onChange={(e) =>
+                                      handleDetalleChange(
+                                        index,
+                                        "precio_unidad",
+                                        Number(handleNumericInput(e.target.value)) || 0,
+                                      )
+                                    }
+                                    placeholder="0"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Cantidad *</Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    value={detalle.cantidad}
+                                    onChange={(e) =>
+                                      handleDetalleChange(index, "cantidad", Number.parseInt(e.target.value) || 1)
+                                    }
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Talla</Label>
+                                  <Input
+                                    value={detalle.talla || ""}
+                                    onChange={(e) => handleDetalleChange(index, "talla", e.target.value)}
+                                    placeholder="Ej: M, L, 12"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Medidas</Label>
+                                  <Input
+                                    value={detalle.medidas}
+                                    onChange={(e) => handleDetalleChange(index, "medidas", e.target.value)}
+                                    placeholder="Ej: 90-60-90"
+                                  />
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Observaciones</Label>
+                                <Input
+                                  value={detalle.observaciones}
+                                  onChange={(e) => handleDetalleChange(index, "observaciones", e.target.value)}
+                                  placeholder="Notas adicionales..."
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {detalle.tipo_producto === "producto" && (
+                        <>
+                          {!detalle.item ? (
+                            <div className="space-y-2">
+                              <Label>Buscar Producto *</Label>
+                              <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                  placeholder="Buscar por nombre, categoría..."
+                                  value={activeSearchIndex === index ? productoSearch : ""}
+                                  onChange={(e) => {
+                                    setActiveSearchIndex(index)
+                                    setProductoSearch(e.target.value)
+                                  }}
+                                  onFocus={() => setActiveSearchIndex(index)}
+                                  className="pl-9"
+                                />
+                              </div>
+                              {activeSearchIndex === index && (
+                                <div className="border rounded-lg overflow-hidden">
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow>
+                                        <TableHead>Nombre</TableHead>
+                                        <TableHead>Categoría</TableHead>
+                                        <TableHead>Talla</TableHead>
+                                        <TableHead>Sexo</TableHead>
+                                        <TableHead>Precio</TableHead>
+                                        <TableHead>Stock</TableHead>
+                                        <TableHead></TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {filteredProductos.length === 0 ? (
+                                        <TableRow>
+                                          <TableCell colSpan={7} className="text-center text-muted-foreground">
+                                            No se encontraron productos
+                                          </TableCell>
+                                        </TableRow>
+                                      ) : (
+                                        filteredProductos.slice(0, 5).map((producto) => (
+                                          <TableRow
+                                            key={producto.cod_producto}
+                                            className="cursor-pointer hover:bg-muted/50"
+                                            onClick={() => handleSelectProducto(index, producto)}
+                                          >
+                                            <TableCell className="font-medium">{producto.nombre}</TableCell>
+                                            <TableCell>{producto.categoria}</TableCell>
+                                            <TableCell>{producto.talla}</TableCell>
+                                            <TableCell>
+                                              <Badge variant="outline">{producto.sexo === "M" ? "Masc" : "Fem"}</Badge>
+                                            </TableCell>
+                                            <TableCell className="font-medium text-green-600">
+                                              {formatCurrency(producto.precio)}
+                                            </TableCell>
+                                            <TableCell>{producto.cantidad_existencia}</TableCell>
+                                            <TableCell>
+                                              <Button size="sm" variant="ghost">
+                                                Seleccionar
+                                              </Button>
+                                            </TableCell>
+                                          </TableRow>
+                                        ))
+                                      )}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="space-y-4">
+                              <div className="p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <p className="font-semibold">{(detalle.item as Producto).nombre}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {(detalle.item as Producto).categoria} | Talla: {(detalle.item as Producto).talla}{" "}
+                                      |{" "}
+                                      <span className="text-green-600 font-medium">
+                                        {formatCurrency((detalle.item as Producto).precio)}
+                                      </span>
+                                    </p>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const newDetalles = [...detalles]
+                                      newDetalles[index] = {
+                                        ...newDetalles[index],
+                                        cod_producto: 0,
+                                        precio_unidad: 0,
+                                        item: undefined,
+                                      }
+                                      setDetalles(newDetalles)
+                                    }}
+                                  >
+                                    Cambiar
+                                  </Button>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Precio</Label>
+                                  <Input
+                                    type="text"
+                                    value={formatCurrency(detalle.precio_unidad)}
+                                    disabled
+                                    className="bg-muted"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Cantidad *</Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    value={detalle.cantidad}
+                                    onChange={(e) =>
+                                      handleDetalleChange(index, "cantidad", Number.parseInt(e.target.value) || 1)
+                                    }
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Medidas</Label>
+                                  <Input
+                                    value={detalle.medidas}
+                                    onChange={(e) => handleDetalleChange(index, "medidas", e.target.value)}
+                                    placeholder="Opcional"
+                                  />
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Observaciones</Label>
+                                <Input
+                                  value={detalle.observaciones}
+                                  onChange={(e) => handleDetalleChange(index, "observaciones", e.target.value)}
+                                  placeholder="Notas adicionales..."
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {/* Subtotal del item */}
+                      {detalle.item && (
+                        <div className="pt-2 border-t flex justify-end">
+                          <p className="text-sm">
+                            Subtotal:{" "}
+                            <span className="font-semibold">
+                              {formatCurrency(detalle.cantidad * detalle.precio_unidad)}
+                            </span>
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {detalles.length > 0 && (
-            <div className="border-t pt-4 space-y-2">
-              <div className="flex justify-between text-lg font-bold">
-                <span>Total del Pedido:</span>
-                <span>${totalPedido.toLocaleString("es-CO")}</span>
-              </div>
-              <div className="flex justify-between text-sm text-muted-foreground">
-                <span>Abono:</span>
-                <span className={abonoExcedido ? "text-destructive" : ""}>
-                  ${abonoNumerico.toLocaleString("es-CO")}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm font-medium">
-                <span>Saldo pendiente:</span>
-                <span>${Math.max(0, totalPedido - abonoNumerico).toLocaleString("es-CO")}</span>
-              </div>
-            </div>
+            <Card className="bg-primary/5 border-primary/20">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-primary" />
+                  Resumen del Pedido
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Productos ({detalles.length})</span>
+                    <span>{formatCurrency(totalPedido)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Abono</span>
+                    <span className="text-green-600">- {formatCurrency(abonoNumerico)}</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between font-semibold text-lg">
+                    <span>Saldo Pendiente</span>
+                    <span className={saldoPendiente > 0 ? "text-orange-600" : "text-green-600"}>
+                      {formatCurrency(Math.max(0, saldoPendiente))}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
-          {/* Alerta si abono excede */}
           {abonoExcedido && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                El abono (${abonoNumerico.toLocaleString("es-CO")}) no puede ser mayor al total del pedido ($
-                {totalPedido.toLocaleString("es-CO")})
+                El abono ({formatCurrency(abonoNumerico)}) no puede ser mayor al total del pedido (
+                {formatCurrency(totalPedido)})
               </AlertDescription>
             </Alert>
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="pt-4 border-t">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={loading || !clienteId || !fechaEntrega || detalles.length === 0 || abonoExcedido}
+            disabled={loading || !clienteId || !fechaEncargo || !fechaEntrega || detalles.length === 0 || abonoExcedido}
           >
-            {loading ? "Guardando..." : editingPedido ? "Actualizar" : "Crear Pedido"}
+            {loading ? "Guardando..." : editingPedido ? "Actualizar Pedido" : "Crear Pedido"}
           </Button>
         </DialogFooter>
       </DialogContent>

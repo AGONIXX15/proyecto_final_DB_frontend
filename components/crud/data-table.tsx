@@ -23,7 +23,7 @@ interface DataTableProps<T> {
   onEdit?: (item: T) => void
   onDelete?: (item: T) => void
   searchKey?: string
-  getRowId: (item: T) => string | number
+  getRowId: (item: T, index?: number) => string | number
 }
 
 export function DataTable<T>({
@@ -59,7 +59,7 @@ export function DataTable<T>({
   }
 
   const getStableKey = (item: T, index: number): string => {
-    const rowId = getRowId(item)
+    const rowId = getRowId(item, index)
 
     // Si tiene un ID válido (no undefined, null, "", 0, -1), usarlo
     if (rowId !== undefined && rowId !== null && rowId !== "" && rowId !== 0 && rowId !== -1) {

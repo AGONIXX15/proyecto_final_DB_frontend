@@ -15,6 +15,20 @@ interface RelatedData {
   clientes: Cliente[]
 }
 
+const formatDate = (dateString: string | undefined) => {
+  if (!dateString) return "N/A"
+  try {
+    const date = new Date(dateString)
+    return date.toLocaleDateString("es-CO", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+  } catch {
+    return dateString
+  }
+}
+
 export default function DetallesPedidoPage() {
   const [data, setData] = useState<DetallePedido[]>([])
   const [relatedData, setRelatedData] = useState<RelatedData>({ pedidos: [], uniformes: [], clientes: [] })
@@ -51,6 +65,7 @@ export default function DetallesPedidoPage() {
       pedidos.map((p) => ({
         ...p,
         cliente_nombre: clientes.find((c) => c.documento === p.doc_cliente)?.nombre || "N/A",
+        fecha_encargo_formatted: formatDate(p.fecha_encargo),
       })),
     [pedidos, clientes],
   )
@@ -84,7 +99,7 @@ export default function DetallesPedidoPage() {
           columns: [
             { key: "num_pedido", header: "# Pedido" },
             { key: "cliente_nombre", header: "Cliente" },
-            { key: "fecha_encargo", header: "Fecha Encargo" },
+            { key: "fecha_encargo_formatted", header: "Fecha Encargo" },
             {
               key: "estado",
               header: "Estado",
@@ -186,7 +201,7 @@ export default function DetallesPedidoPage() {
         onEdit={handleEdit}
         onDelete={handleDelete}
         searchKey="num_pedido"
-        getRowId={(item) => `${item.num_pedido}-${item.cod_producto}`}
+        getRowId={(item, index) => `${item.num_pedido}-${item.cod_producto}-${index ?? 0}`}
       />
       <EntityForm
         open={formOpen}

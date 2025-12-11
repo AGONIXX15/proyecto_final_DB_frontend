@@ -421,56 +421,61 @@ export default function ReportesPage() {
                 <p className="text-center text-muted-foreground py-8">No hay datos de ventas</p>
               ) : (
                 <div className="space-y-4">
-                  {data.ventasColegio.map((colegio) => (
-                    <Card key={colegio.id_colegio}>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <School className="h-5 w-5 text-muted-foreground" />
-                            <CardTitle className="text-lg">{colegio.nombre_colegio}</CardTitle>
+                  {data.ventasColegio.map((colegio) => {
+                    const totalCalculado = colegio.pedidos?.reduce((sum, p) => sum + (p.total ?? 0), 0) ?? 0
+                    const totalPedidos = colegio.pedidos?.length ?? 0
+
+                    return (
+                      <Card key={colegio.id_colegio}>
+                        <CardHeader className="pb-2">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <School className="h-5 w-5 text-muted-foreground" />
+                              <CardTitle className="text-lg">{colegio.nombre_colegio}</CardTitle>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-2xl font-bold">${totalCalculado.toLocaleString("es-CO")}</p>
+                              <p className="text-sm text-muted-foreground">{totalPedidos} pedidos</p>
+                            </div>
                           </div>
-                          <div className="text-right">
-                            <p className="text-2xl font-bold">${colegio.total_ventas?.toLocaleString("es-CO") ?? 0}</p>
-                            <p className="text-sm text-muted-foreground">{colegio.total_pedidos ?? 0} pedidos</p>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        {!colegio.pedidos || colegio.pedidos.length === 0 ? (
-                          <p className="text-muted-foreground text-sm">Sin pedidos registrados</p>
-                        ) : (
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>N° Pedido</TableHead>
-                                <TableHead>Fecha Encargo</TableHead>
-                                <TableHead>Fecha Entrega</TableHead>
-                                <TableHead>Estado</TableHead>
-                                <TableHead className="text-right">Total</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {colegio.pedidos.map((pedido) => (
-                                <TableRow key={pedido.num_pedido}>
-                                  <TableCell className="font-medium">#{pedido.num_pedido}</TableCell>
-                                  <TableCell>{new Date(pedido.fecha_encargo).toLocaleDateString("es-CO")}</TableCell>
-                                  <TableCell>{new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}</TableCell>
-                                  <TableCell>
-                                    <Badge variant={pedido.estado === "Entregado" ? "default" : "secondary"}>
-                                      {pedido.estado}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell className="text-right">
-                                    ${pedido.total?.toLocaleString("es-CO") ?? 0}
-                                  </TableCell>
+                        </CardHeader>
+                        <CardContent>
+                          {!colegio.pedidos || colegio.pedidos.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">Sin pedidos registrados</p>
+                          ) : (
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>N° Pedido</TableHead>
+                                  <TableHead>Fecha Encargo</TableHead>
+                                  <TableHead>Fecha Entrega</TableHead>
+                                  <TableHead>Estado</TableHead>
+                                  <TableHead className="text-right">Total</TableHead>
                                 </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))}
+                              </TableHeader>
+                              <TableBody>
+                                {colegio.pedidos.map((pedido) => (
+                                  <TableRow key={pedido.num_pedido}>
+                                    <TableCell className="font-medium">#{pedido.num_pedido}</TableCell>
+                                    <TableCell>{new Date(pedido.fecha_encargo).toLocaleDateString("es-CO")}</TableCell>
+                                    <TableCell>{new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}</TableCell>
+                                    <TableCell>
+                                      <Badge variant={pedido.estado === "Entregado" ? "default" : "secondary"}>
+                                        {pedido.estado}
+                                      </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                      ${pedido.total?.toLocaleString("es-CO") ?? 0}
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )
+                  })}
                 </div>
               )}
             </CardContent>

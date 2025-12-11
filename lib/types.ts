@@ -186,12 +186,5 @@ export interface ReporteVentasColegio {
 }
 
 export interface ReporteTotalVentas {
-  total_ventas: number
-  total_pedidos: number
-  pedidos_completados: number
-  pedidos_pendientes: number
-  ventas_por_mes: {
-    mes: string
-    total: number
-  }[]
+  total: number
 }

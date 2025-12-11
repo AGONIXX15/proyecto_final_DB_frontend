@@ -103,8 +103,8 @@ export function useReportsData() {
   const pedidosPendientes = pedidos.filter((p) => p.estado === "Pendiente").length
 
   const stats: ReportsStats = {
-    totalVentas: data.totalVentas?.total_ventas ?? 0,
-    totalPedidos: pedidos.length || (data.totalVentas?.total_pedidos ?? 0),
+    totalVentas: data.totalVentas?.total ?? 0,
+    totalPedidos: pedidos.length,
     pedidosCompletados,
     pedidosPendientes,
   }

@@ -7,11 +7,11 @@ export const adminsColumns: Column<Admin>[] = [
   { key: "id", header: "ID" },
   { key: "username", header: "Usuario" },
   {
-    key: "rol",
+    key: "role",
     header: "Rol",
     render: (item) => (
-      <Badge variant={item.rol === "admin" ? "default" : "secondary"}>
-        {item.rol === "admin" ? "Administrador" : "Vendedor"}
+      <Badge variant={item.role === "admin" ? "default" : "secondary"}>
+        {item.role === "admin" ? "Administrador" : "Vendedor"}
       </Badge>
     ),
   },
@@ -26,7 +26,7 @@ export const adminsFormFields: FormField[] = [
   { key: "username", label: "Usuario", type: "text", required: true, placeholder: "admin" },
   { key: "password", label: "Contraseña", type: "password", requiredOnCreate: true, placeholder: "••••••••" },
   {
-    key: "rol",
+    key: "role",
     label: "Rol",
     type: "select",
     required: true,

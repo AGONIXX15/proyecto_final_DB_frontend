@@ -4,7 +4,7 @@ export interface Admin {
   id?: number
   username: string
   password?: string
-  rol?: "admin" | "vendedor"
+  role?: "admin" | "vendedor"
 }
 
 export interface Cliente {

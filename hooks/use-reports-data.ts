@@ -47,30 +47,13 @@ export function useReportsData() {
       setLoading(true)
       const [productosPendientes, colegiosUniformes, ventasColegio, totalVentas, clientes, pedidosData] =
         await Promise.all([
-          api.reportes.productosPendientes().catch((err) => {
-            console.log("[v0] Error productosPendientes:", err)
-            return []
-          }),
-          api.reportes.colegiosUniformes().catch((err) => {
-            console.log("[v0] Error colegiosUniformes:", err)
-            return []
-          }),
-          api.reportes.ventasColegio().catch((err) => {
-            console.log("[v0] Error ventasColegio:", err)
-            return []
-          }),
-          api.reportes.totalVentas().catch((err) => {
-            console.log("[v0] Error totalVentas:", err)
-            return null
-          }),
+          api.reportes.productosPendientes().catch(() => []),
+          api.reportes.colegiosUniformes().catch(() => []),
+          api.reportes.ventasColegio().catch(() => []),
+          api.reportes.totalVentas().catch(() => null),
           api.clientes.getAll().catch(() => []),
           api.pedidos.getAll().catch(() => []),
         ])
-
-      console.log("[v0] productosPendientes:", productosPendientes)
-      console.log("[v0] colegiosUniformes:", colegiosUniformes)
-      console.log("[v0] ventasColegio:", ventasColegio)
-      console.log("[v0] totalVentas:", totalVentas)
 
       setData({
         productosPendientes: productosPendientes ?? [],
@@ -81,7 +64,6 @@ export function useReportsData() {
       })
       setPedidos(pedidosData ?? [])
     } catch (error) {
-      console.log("[v0] Error general:", error)
       toast({ title: "Error al cargar datos de reportes", variant: "destructive" })
     } finally {
       setLoading(false)
@@ -97,10 +79,8 @@ export function useReportsData() {
       try {
         setLoadingCliente(true)
         const productos = await api.reportes.productosCliente(documento)
-        console.log("[v0] productosCliente:", productos)
         setProductosCliente(productos ?? [])
       } catch (error) {
-        console.log("[v0] Error productosCliente:", error)
         toast({ title: "Error al cargar productos del cliente", variant: "destructive" })
         setProductosCliente([])
       } finally {

@@ -443,8 +443,8 @@ export default function ReportesPage() {
                             <TableHeader>
                               <TableRow>
                                 <TableHead>N° Pedido</TableHead>
-                                <TableHead>Cliente</TableHead>
-                                <TableHead>Fecha</TableHead>
+                                <TableHead>Fecha Encargo</TableHead>
+                                <TableHead>Fecha Entrega</TableHead>
                                 <TableHead>Estado</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                               </TableRow>
@@ -453,8 +453,8 @@ export default function ReportesPage() {
                               {colegio.pedidos.map((pedido) => (
                                 <TableRow key={pedido.num_pedido}>
                                   <TableCell className="font-medium">#{pedido.num_pedido}</TableCell>
-                                  <TableCell>{pedido.cliente_nombre}</TableCell>
                                   <TableCell>{new Date(pedido.fecha_encargo).toLocaleDateString("es-CO")}</TableCell>
+                                  <TableCell>{new Date(pedido.fecha_entrega).toLocaleDateString("es-CO")}</TableCell>
                                   <TableCell>
                                     <Badge variant={pedido.estado === "Entregado" ? "default" : "secondary"}>
                                       {pedido.estado}

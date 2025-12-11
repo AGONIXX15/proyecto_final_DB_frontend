@@ -357,7 +357,7 @@ export default function ReportesPage() {
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
-                        {colegio.uniformes.length === 0 ? (
+                        {!colegio.uniformes || colegio.uniformes.length === 0 ? (
                           <p className="text-muted-foreground text-sm">Sin uniformes registrados</p>
                         ) : (
                           <Table>

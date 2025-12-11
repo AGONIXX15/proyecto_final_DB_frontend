@@ -145,7 +145,7 @@ export default function ReportesPage() {
               ) : (
                 <div className="space-y-4">
                   {data.productosPendientes.map((pedido) => (
-                    <Card key={pedido.num_pedido}>
+                    <Card key={pedido.num_pedido} className="border-l-4 border-l-primary">
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
                           <CardTitle className="text-lg">Pedido #{pedido.num_pedido}</CardTitle>
@@ -275,8 +275,8 @@ export default function ReportesPage() {
                 </p>
               ) : (
                 <div className="space-y-4">
-                  {productosCliente.map((pedido) => (
-                    <Card key={pedido.num_pedido} className="border-l-4 border-l-primary">
+                  {productosCliente.map((pedido, index) => (
+                    <Card key={pedido.num_pedido ?? `pedido-${index}`} className="border-l-4 border-l-primary">
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
                           <CardTitle className="text-lg flex items-center gap-2">

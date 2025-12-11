@@ -49,11 +49,10 @@ const formFields: FormField[] = [
     type: "select",
     required: false,
     options: [
-      { value: "Accesorios", label: "Accesorios" },
-      { value: "Calzado", label: "Calzado" },
-      { value: "Deportivo", label: "Deportivo" },
-      { value: "Escolar", label: "Escolar" },
-      { value: "Otros", label: "Otros" },
+      { value: "accesorios", label: "Accesorios" },
+      { value: "camisas", label: "Camisas" },
+      { value: "pantalones", label: "Pantalones" },
+      { value: "otros", label: "Otros" },
     ],
   },
   { key: "talla", label: "Talla", type: "text", required: false },
@@ -63,7 +62,6 @@ const formFields: FormField[] = [
     type: "select",
     required: false,
     options: [
-      { value: "", label: "Sin especificar" },
       { value: "M", label: "Masculino" },
       { value: "F", label: "Femenino" },
     ],

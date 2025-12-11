@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,6 +40,8 @@ export function DataTable<T>({
   const [searchTerm, setSearchTerm] = useState("")
   const [deleteItem, setDeleteItem] = useState<T | null>(null)
 
+  const stableKeysRef = useRef<Map<T, string>>(new Map())
+
   const safeData = data ?? []
 
   const filteredData = searchKey
@@ -56,14 +58,19 @@ export function DataTable<T>({
     }
   }
 
-  const getUniqueKey = (item: T, index: number): string => {
+  const getStableKey = (item: T, index: number): string => {
     const rowId = getRowId(item)
-    // Mejorada validación para evitar keys duplicadas con 0 o valores falsy
-    if (rowId !== undefined && rowId !== null && rowId !== "" && rowId !== 0) {
+
+    // Si tiene un ID válido (no undefined, null, "", 0, -1), usarlo
+    if (rowId !== undefined && rowId !== null && rowId !== "" && rowId !== 0 && rowId !== -1) {
       return String(rowId)
     }
-    // Usar index + timestamp para garantizar unicidad
-    return `temp-row-${index}-${Math.random().toString(36).substr(2, 9)}`
+
+    // Para items sin ID válido, usar una key estable del Map
+    if (!stableKeysRef.current.has(item)) {
+      stableKeysRef.current.set(item, `temp-${index}-${Date.now()}`)
+    }
+    return stableKeysRef.current.get(item)!
   }
 
   return (
@@ -87,7 +94,7 @@ export function DataTable<T>({
               <DataTableEmptyRow colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} />
             ) : (
               filteredData.map((item, index) => (
-                <TableRow key={getUniqueKey(item, index)}>
+                <TableRow key={getStableKey(item, index)}>
                   {columns.map((column) => (
                     <TableCell key={String(column.key)}>
                       {column.render ? column.render(item) : String(item[column.key as keyof T] ?? "")}

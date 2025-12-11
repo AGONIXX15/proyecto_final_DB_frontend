@@ -38,7 +38,7 @@ export interface Producto {
   categoria: string
   descripcion: string
   talla: string
-  sexo: "M" | "F" | ""
+  sexo: "M" | "F"
   precio: number
   cantidad_existencia: number
   estado: string
@@ -98,4 +98,101 @@ export interface CrudApi<T, ID = number> {
   create: (data: Partial<T>) => Promise<T>
   update: (id: ID, data: Partial<T>) => Promise<T>
   delete: (id: ID) => Promise<void>
+}
+
+export interface ReporteProductosPendientes {
+  num_pedido: number
+  fecha_encargo: string
+  fecha_entrega: string
+  estado: string
+  cliente_nombre: string
+  cliente_documento: number
+  productos: {
+    cod_producto: number
+    nombre: string
+    tipo_producto: string
+    cantidad: number
+    medidas: string
+    observaciones: string
+    precio_unidad: number
+  }[]
+}
+
+export interface ReporteProductosCliente {
+  num_pedido: number
+  fecha_encargo: string
+  fecha_entrega: string
+  estado: string
+  productos: {
+    cod_producto: number
+    nombre: string
+    tipo_producto: string
+    cantidad: number
+    medidas: string
+    precio_unidad: number
+  }[]
+}
+
+export interface ReporteProductosDisponibles {
+  cod_producto: number
+  nombre: string
+  categoria: string
+  descripcion: string
+  talla: string
+  sexo: string
+  precio: number
+  cantidad_existencia: number
+  estado: string
+}
+
+export interface ReporteColegioUniforme {
+  id_colegio: number
+  nombre_colegio: string
+  direccion: string
+  telefono: string
+  uniformes: {
+    id_uniforme: number
+    tipo_uniforme: string
+    color: string
+    tipo_tela: string
+    bordado: string
+    estampado: string
+    detalles: string
+  }[]
+}
+
+export interface ReporteUniformesColegio {
+  id_uniforme: number
+  tipo_uniforme: string
+  color: string
+  tipo_tela: string
+  bordado: string
+  estampado: string
+  detalles: string
+  nombre_colegio: string
+}
+
+export interface ReporteVentasColegio {
+  id_colegio: number
+  nombre_colegio: string
+  total_pedidos: number
+  total_ventas: number
+  pedidos: {
+    num_pedido: number
+    fecha_encargo: string
+    fecha_entrega: string
+    estado: string
+    total: number
+  }[]
+}
+
+export interface ReporteTotalVentas {
+  total_ventas: number
+  total_pedidos: number
+  pedidos_completados: number
+  pedidos_pendientes: number
+  ventas_por_mes: {
+    mes: string
+    total: number
+  }[]
 }

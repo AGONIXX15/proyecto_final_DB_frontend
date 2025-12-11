@@ -1,58 +1,113 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api"
-import type { Pedido, Cliente, Colegio, Uniforme, DetallePedido, Factura } from "@/lib/types"
+import type {
+  Cliente,
+  ReporteProductosPendientes,
+  ReporteProductosCliente,
+  ReporteProductosDisponibles,
+  ReporteColegioUniforme,
+  ReporteVentasColegio,
+  ReporteTotalVentas,
+} from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 
 export interface ReportsData {
-  pedidos: Pedido[]
+  productosPendientes: ReporteProductosPendientes[]
+  productosDisponibles: ReporteProductosDisponibles[]
+  colegiosUniformes: ReporteColegioUniforme[]
+  ventasColegio: ReporteVentasColegio[]
+  totalVentas: ReporteTotalVentas | null
   clientes: Cliente[]
-  colegios: Colegio[]
-  uniformes: Uniforme[]
-  detalles: DetallePedido[]
-  facturas: Factura[]
+}
+
+export interface ReportsStats {
+  totalVentas: number
+  totalPedidos: number
+  pedidosCompletados: number
+  pedidosPendientes: number
 }
 
 export function useReportsData() {
   const [data, setData] = useState<ReportsData>({
-    pedidos: [],
+    productosPendientes: [],
+    productosDisponibles: [],
+    colegiosUniformes: [],
+    ventasColegio: [],
+    totalVentas: null,
     clientes: [],
-    colegios: [],
-    uniformes: [],
-    detalles: [],
-    facturas: [],
   })
+  const [productosCliente, setProductosCliente] = useState<ReporteProductosCliente[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingCliente, setLoadingCliente] = useState(false)
   const { toast } = useToast()
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [pedidos, clientes, colegios, uniformes, detalles, facturas] = await Promise.all([
-          api.pedidos.getAll(),
-          api.clientes.getAll(),
-          api.colegios.getAll(),
-          api.uniformes.getAll(),
-          api.detallesPedido.getAll(),
-          api.facturas.getAll(),
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true)
+      const [productosPendientes, productosDisponibles, colegiosUniformes, ventasColegio, totalVentas, clientes] =
+        await Promise.all([
+          api.reportes.productosPendientes().catch(() => []),
+          api.reportes.productosDisponibles().catch(() => []),
+          api.reportes.colegiosUniformes().catch(() => []),
+          api.reportes.ventasColegio().catch(() => []),
+          api.reportes.totalVentas().catch(() => null),
+          api.clientes.getAll().catch(() => []),
         ])
-        setData({ pedidos, clientes, colegios, uniformes, detalles, facturas })
-      } catch (error) {
-        toast({ title: "Error al cargar datos de reportes", variant: "destructive" })
-      } finally {
-        setLoading(false)
-      }
+      setData({
+        productosPendientes,
+        productosDisponibles,
+        colegiosUniformes,
+        ventasColegio,
+        totalVentas,
+        clientes,
+      })
+    } catch (error) {
+      toast({ title: "Error al cargar datos de reportes", variant: "destructive" })
+    } finally {
+      setLoading(false)
     }
-    loadData()
   }, [toast])
 
-  const stats = {
-    totalVentas: data.facturas.reduce((acc, f) => acc + f.total, 0),
-    totalPedidos: data.pedidos.length,
-    pedidosCompletados: data.pedidos.filter((p) => p.estado === "Entregado").length,
-    pedidosPendientes: data.pedidos.filter((p) => p.estado !== "Entregado").length,
+  const loadProductosCliente = useCallback(
+    async (documento: number) => {
+      if (!documento) {
+        setProductosCliente([])
+        return
+      }
+      try {
+        setLoadingCliente(true)
+        const productos = await api.reportes.productosCliente(documento)
+        setProductosCliente(productos)
+      } catch (error) {
+        toast({ title: "Error al cargar productos del cliente", variant: "destructive" })
+        setProductosCliente([])
+      } finally {
+        setLoadingCliente(false)
+      }
+    },
+    [toast],
+  )
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  const stats: ReportsStats = {
+    totalVentas: data.totalVentas?.total_ventas ?? 0,
+    totalPedidos: data.totalVentas?.total_pedidos ?? 0,
+    pedidosCompletados: data.totalVentas?.pedidos_completados ?? 0,
+    pedidosPendientes: data.totalVentas?.pedidos_pendientes ?? 0,
   }
 
-  return { data, loading, stats }
+  return {
+    data,
+    productosCliente,
+    loading,
+    loadingCliente,
+    stats,
+    loadProductosCliente,
+    refresh: loadData,
+  }
 }

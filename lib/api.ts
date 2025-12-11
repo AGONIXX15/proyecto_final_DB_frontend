@@ -9,7 +9,14 @@ import type {
   Pedido,
   Factura,
   PedidoConDetalles,
-  DetallePedido
+  DetallePedido,
+  ReporteProductosPendientes,
+  ReporteProductosCliente,
+  ReporteProductosDisponibles,
+  ReporteColegioUniforme,
+  ReporteUniformesColegio,
+  ReporteVentasColegio,
+  ReporteTotalVentas,
 } from "./types"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
@@ -96,7 +103,8 @@ export const api = {
   productos: {
     getAll: () => apiRequest<Producto[]>("/producto-terminado"),
     getOne: (id: number) => apiRequest<Producto>(`/producto-terminado/${id}`),
-    create: (data: Omit<Producto, "id_producto">) => apiRequest<Producto>("/producto-terminado", { method: "POST", body: data }),
+    create: (data: Omit<Producto, "id_producto">) =>
+      apiRequest<Producto>("/producto-terminado", { method: "POST", body: data }),
     update: (id: number, data: Partial<Producto>) =>
       apiRequest<Producto>(`/producto-terminado/${id}`, { method: "PUT", body: data }),
     delete: (id: number) => apiRequest<void>(`/producto-terminado/${id}`, { method: "DELETE" }),
@@ -146,5 +154,16 @@ export const api = {
   detallesPedido: {
     getAll: () => apiRequest<DetallePedido[]>("/detalle_pedidos"),
     getByPedido: (numPedido: number) => apiRequest<DetallePedido[]>(`/detalle_pedidos/${numPedido}`),
-  }
+  },
+
+  reportes: {
+    productosPendientes: () => apiRequest<ReporteProductosPendientes[]>("/reportes/productos-pendientes"),
+    productosCliente: (documento: number) =>
+      apiRequest<ReporteProductosCliente[]>(`/reportes/productos-cliente/${documento}`),
+    productosDisponibles: () => apiRequest<ReporteProductosDisponibles[]>("/reportes/productos-disponibles"),
+    colegiosUniformes: () => apiRequest<ReporteColegioUniforme[]>("/reportes/colegios-uniformes"),
+    uniformesColegio: () => apiRequest<ReporteUniformesColegio[]>("/reportes/uniformes-colegio"),
+    ventasColegio: () => apiRequest<ReporteVentasColegio[]>("/reportes/ventas-colegio"),
+    totalVentas: () => apiRequest<ReporteTotalVentas>("/reportes/total-ventas"),
+  },
 }

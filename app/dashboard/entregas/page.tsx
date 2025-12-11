@@ -313,13 +313,9 @@ export default function EntregasPage() {
                     <span className="text-muted-foreground">Documento:</span>
                     <p className="font-medium">{selectedCliente?.documento || "-"}</p>
                   </div>
-                  <div>
+                  <div className="col-span-2">
                     <span className="text-muted-foreground">Teléfono:</span>
                     <p className="font-medium">{selectedCliente?.telefono || "-"}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Dirección:</span>
-                    <p className="font-medium">{selectedCliente?.direccion || "-"}</p>
                   </div>
                 </CardContent>
               </Card>

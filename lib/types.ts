@@ -10,7 +10,6 @@ export interface Admin {
 export interface Cliente {
   documento: number
   nombre: string
-  direccion: string
   telefono: string
 }
 

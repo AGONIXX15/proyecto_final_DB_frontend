@@ -215,7 +215,7 @@ export default function ReportesPage() {
                   <Skeleton className="h-20 w-full" />
                   <Skeleton className="h-20 w-full" />
                 </div>
-              ) : productosCliente.length === 0 ? (
+              ) : !productosCliente || productosCliente.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">
                   {selectedCliente
                     ? "No hay pedidos para este cliente"
@@ -238,32 +238,36 @@ export default function ReportesPage() {
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Producto</TableHead>
-                              <TableHead>Tipo</TableHead>
-                              <TableHead>Cantidad</TableHead>
-                              <TableHead>Medidas</TableHead>
-                              <TableHead className="text-right">Precio Unit.</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {pedido.productos.map((prod, idx) => (
-                              <TableRow key={idx}>
-                                <TableCell className="font-medium">{prod.nombre}</TableCell>
-                                <TableCell>
-                                  <Badge variant="outline">{prod.tipo_producto}</Badge>
-                                </TableCell>
-                                <TableCell>{prod.cantidad}</TableCell>
-                                <TableCell>{prod.medidas || "-"}</TableCell>
-                                <TableCell className="text-right">
-                                  ${prod.precio_unidad?.toLocaleString("es-CO") ?? 0}
-                                </TableCell>
+                        {!pedido.productos || pedido.productos.length === 0 ? (
+                          <p className="text-muted-foreground text-sm">Sin productos</p>
+                        ) : (
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Producto</TableHead>
+                                <TableHead>Tipo</TableHead>
+                                <TableHead>Cantidad</TableHead>
+                                <TableHead>Medidas</TableHead>
+                                <TableHead className="text-right">Precio Unit.</TableHead>
                               </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
+                            </TableHeader>
+                            <TableBody>
+                              {pedido.productos.map((prod, idx) => (
+                                <TableRow key={idx}>
+                                  <TableCell className="font-medium">{prod.nombre}</TableCell>
+                                  <TableCell>
+                                    <Badge variant="outline">{prod.tipo_producto}</Badge>
+                                  </TableCell>
+                                  <TableCell>{prod.cantidad}</TableCell>
+                                  <TableCell>{prod.medidas || "-"}</TableCell>
+                                  <TableCell className="text-right">
+                                    ${prod.precio_unidad?.toLocaleString("es-CO") ?? 0}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        )}
                       </CardContent>
                     </Card>
                   ))}

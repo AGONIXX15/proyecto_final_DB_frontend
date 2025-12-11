@@ -77,11 +77,16 @@ export function useCrud<T>({ entityName, api, getItemId, sensitiveFields = ["pas
 
       if (editingItem) {
         const updated = await api.update(getItemId(editingItem), dataToSend)
-        setData((prev) => prev.map((d) => (getItemId(d) === getItemId(editingItem) ? updated : d)))
+        // para asegurar que siempre tengamos el objeto completo
+        setData((prev) =>
+          prev.map((d) =>
+            getItemId(d) === getItemId(editingItem) ? ({ ...editingItem, ...dataToSend, ...updated } as T) : d,
+          ),
+        )
         toast({ title: `${entityName} actualizado` })
       } else {
         const created = await api.create(dataToSend)
-        setData((prev) => [...prev, created])
+        setData((prev) => [...prev, { ...dataToSend, ...created } as T])
         toast({ title: `${entityName} creado` })
       }
       setFormOpen(false)

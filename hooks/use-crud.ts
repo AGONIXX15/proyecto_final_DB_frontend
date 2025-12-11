@@ -13,9 +13,29 @@ interface UseCrudOptions<T> {
   }
   getItemId: (item: T) => number | string
   sensitiveFields?: string[]
+  numericFields?: string[]
 }
 
-export function useCrud<T>({ entityName, api, getItemId, sensitiveFields = ["password"] }: UseCrudOptions<T>) {
+const convertNumericFields = (data: Record<string, unknown>, numericFields: string[]): Record<string, unknown> => {
+  const result = { ...data }
+  for (const field of numericFields) {
+    if (field in result && result[field] !== "" && result[field] !== null && result[field] !== undefined) {
+      const value = result[field]
+      if (typeof value === "string") {
+        result[field] = value.includes(".") ? Number.parseFloat(value) : Number.parseInt(value, 10)
+      }
+    }
+  }
+  return result
+}
+
+export function useCrud<T>({
+  entityName,
+  api,
+  getItemId,
+  sensitiveFields = ["password"],
+  numericFields = ["precio", "cantidad", "abono", "precio_unidad", "cantidad_existencia", "costo_unitario", "total"],
+}: UseCrudOptions<T>) {
   const [data, setData] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
@@ -45,7 +65,6 @@ export function useCrud<T>({ entityName, api, getItemId, sensitiveFields = ["pas
     (item: T) => {
       setEditingItem(item)
       const itemCopy = { ...item } as Record<string, unknown>
-      // Eliminar campos sensibles para que no se envíen si no se modifican
       sensitiveFields.forEach((field) => {
         delete itemCopy[field]
       })
@@ -70,14 +89,13 @@ export function useCrud<T>({ entityName, api, getItemId, sensitiveFields = ["pas
 
   const handleSubmit = useCallback(async () => {
     try {
-      // Filtrar campos vacíos o undefined para no enviarlos
-      const dataToSend = Object.fromEntries(
+      const filteredData = Object.fromEntries(
         Object.entries(formValues).filter(([_, value]) => value !== "" && value !== undefined && value !== null),
-      ) as Partial<T>
+      )
+      const dataToSend = convertNumericFields(filteredData, numericFields) as Partial<T>
 
       if (editingItem) {
         const updated = await api.update(getItemId(editingItem), dataToSend)
-        // para asegurar que siempre tengamos el objeto completo
         setData((prev) =>
           prev.map((d) =>
             getItemId(d) === getItemId(editingItem) ? ({ ...editingItem, ...dataToSend, ...updated } as T) : d,
@@ -93,7 +111,7 @@ export function useCrud<T>({ entityName, api, getItemId, sensitiveFields = ["pas
     } catch (error) {
       toast({ title: "Error al guardar", variant: "destructive" })
     }
-  }, [api, editingItem, formValues, getItemId, entityName, toast])
+  }, [api, editingItem, formValues, getItemId, entityName, toast, numericFields])
 
   const updateFormValue = useCallback((key: string, value: unknown) => {
     setFormValues((prev) => ({ ...prev, [key]: value }))

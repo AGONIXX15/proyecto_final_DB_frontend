@@ -221,6 +221,7 @@ export function PedidoFormDialog({
     try {
       const pedidoData = {
         pedido: {
+          ...(editingPedido && { num_pedido: editingPedido.num_pedido }),
           doc_cliente: clienteId,
           fecha_encargo: toISODate(fechaEncargo),
           fecha_entrega: toISODate(fechaEntrega),
@@ -228,6 +229,7 @@ export function PedidoFormDialog({
           estado,
         },
         detalles: detalles.map((d) => ({
+          ...(editingPedido && { num_pedido: editingPedido.num_pedido }),
           cod_producto: d.cod_producto,
           tipo_producto: d.tipo_producto,
           cantidad: d.cantidad,
@@ -237,6 +239,7 @@ export function PedidoFormDialog({
         })),
       }
 
+      console.log("[v0] Datos del pedido a enviar:", pedidoData)
       await onSubmit(pedidoData)
       onOpenChange(false)
     } catch (error) {

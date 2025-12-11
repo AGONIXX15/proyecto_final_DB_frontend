@@ -121,21 +121,7 @@ export default function EntregasPage() {
 
     setProcessingEntrega(true)
     try {
-      const totalPedido = calcularTotalPedido(selectedPedido.num_pedido)
-
-      // 1. Crear la factura
-      const facturaData = {
-        fecha: new Date().toISOString(),
-        total: totalPedido,
-        num_pedido: selectedPedido.num_pedido,
-      }
-      await api.facturas.create(facturaData)
-
-      // 2. Actualizar el estado del pedido a "Entregado"
-      await api.pedidos.update(selectedPedido.num_pedido, {
-        ...selectedPedido,
-        estado: "Entregado",
-      })
+      await api.pedidos.entregar(selectedPedido.num_pedido)
 
       toast({
         title: "Pedido entregado",

@@ -138,6 +138,7 @@ export const api = {
     createWithDetails: (data: PedidoConDetalles) => apiRequest<Pedido>("/pedidos", { method: "POST", body: data }),
     updateWithDetails: (numPedido: number, data: PedidoConDetalles) =>
       apiRequest<Pedido>(`/pedidos/${numPedido}`, { method: "PUT", body: data }),
+    entregar: (numPedido: number) => apiRequest<Factura>(`/pedidos/${numPedido}/entregar`, { method: "PUT" }),
   },
 
   facturas: {

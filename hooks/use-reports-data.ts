@@ -9,6 +9,7 @@ import type {
   ReporteColegioUniforme,
   ReporteVentasColegio,
   ReporteTotalVentas,
+  Pedido,
 } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 
@@ -36,6 +37,7 @@ export function useReportsData() {
     clientes: [],
   })
   const [productosCliente, setProductosCliente] = useState<ReporteProductosCliente[]>([])
+  const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingCliente, setLoadingCliente] = useState(false)
   const { toast } = useToast()
@@ -43,16 +45,18 @@ export function useReportsData() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true)
-      const [productosPendientes, colegiosUniformes, ventasColegio, totalVentas, clientes] = await Promise.all([
-        api.reportes.productosPendientes().catch(() => []),
-        api.reportes.colegiosUniformes().catch(() => []),
-        api.reportes.ventasColegio().catch(() => []),
-        api.reportes.totalVentas().catch((err) => {
-          console.log("[v0] Error cargando totalVentas:", err)
-          return null
-        }),
-        api.clientes.getAll().catch(() => []),
-      ])
+      const [productosPendientes, colegiosUniformes, ventasColegio, totalVentas, clientes, pedidosData] =
+        await Promise.all([
+          api.reportes.productosPendientes().catch(() => []),
+          api.reportes.colegiosUniformes().catch(() => []),
+          api.reportes.ventasColegio().catch(() => []),
+          api.reportes.totalVentas().catch((err) => {
+            console.log("[v0] Error cargando totalVentas:", err)
+            return null
+          }),
+          api.clientes.getAll().catch(() => []),
+          api.pedidos.getAll().catch(() => []),
+        ])
 
       console.log("[v0] totalVentas recibido:", totalVentas)
 
@@ -63,6 +67,7 @@ export function useReportsData() {
         totalVentas,
         clientes: clientes ?? [],
       })
+      setPedidos(pedidosData ?? [])
     } catch (error) {
       toast({ title: "Error al cargar datos de reportes", variant: "destructive" })
     } finally {
@@ -94,11 +99,14 @@ export function useReportsData() {
     loadData()
   }, [loadData])
 
+  const pedidosCompletados = pedidos.filter((p) => p.estado === "Entregado").length
+  const pedidosPendientes = pedidos.filter((p) => p.estado === "Pendiente").length
+
   const stats: ReportsStats = {
     totalVentas: data.totalVentas?.total_ventas ?? 0,
-    totalPedidos: data.totalVentas?.total_pedidos ?? 0,
-    pedidosCompletados: data.totalVentas?.pedidos_completados ?? 0,
-    pedidosPendientes: data.totalVentas?.pedidos_pendientes ?? 0,
+    totalPedidos: pedidos.length || (data.totalVentas?.total_pedidos ?? 0),
+    pedidosCompletados,
+    pedidosPendientes,
   }
 
   return {

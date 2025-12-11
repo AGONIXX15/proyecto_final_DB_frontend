@@ -32,12 +32,6 @@ const columns: Column<Producto>[] = [
     render: (item) => `$${Number(item.precio ?? 0).toLocaleString("es-CO")}`,
   },
   { key: "cantidad_existencia", header: "Stock" },
-  {
-    key: "estado",
-    header: "Estado",
-    render: (item) =>
-      item.estado ? <Badge variant={item.estado === "activo" ? "default" : "secondary"}>{item.estado}</Badge> : "-",
-  },
 ]
 
 const formFields: FormField[] = [
@@ -68,16 +62,6 @@ const formFields: FormField[] = [
   },
   { key: "precio", label: "Precio", type: "currency", required: true },
   { key: "cantidad_existencia", label: "Cantidad en Stock", type: "number", required: false },
-  {
-    key: "estado",
-    label: "Estado",
-    type: "select",
-    required: false,
-    options: [
-      { value: "activo", label: "Activo" },
-      { value: "inactivo", label: "Inactivo" },
-    ],
-  },
 ]
 
 const getRowId = (item: Producto) => item.cod_producto

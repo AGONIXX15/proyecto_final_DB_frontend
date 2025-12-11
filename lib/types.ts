@@ -41,7 +41,6 @@ export interface Producto {
   sexo: "M" | "F"
   precio: number
   cantidad_existencia: number
-  estado: string
 }
 
 export interface Proveedor {

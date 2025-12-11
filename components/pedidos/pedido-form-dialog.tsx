@@ -175,7 +175,7 @@ export function PedidoFormDialog({
 
     setLoading(true)
     try {
-      await onSubmit({
+      const pedidoData = {
         pedido: {
           doc_cliente: clienteId,
           fecha_encargo: fechaEncargo,
@@ -191,10 +191,13 @@ export function PedidoFormDialog({
           observaciones: d.observaciones,
           precio_unidad: d.precio_unidad,
         })),
-      })
+      }
+      console.log("[v0] Datos del pedido a enviar:", JSON.stringify(pedidoData, null, 2))
+
+      await onSubmit(pedidoData)
       onOpenChange(false)
     } catch (error) {
-      console.error("Error al guardar pedido:", error)
+      console.error("[v0] Error al guardar pedido:", error)
     } finally {
       setLoading(false)
     }

@@ -136,10 +136,9 @@ export const api = {
     update: (numPedido: number, data: Partial<Pedido>) =>
       apiRequest<Pedido>(`/pedidos/${numPedido}`, { method: "PUT", body: data }),
     delete: (numPedido: number) => apiRequest<void>(`/pedidos/${numPedido}`, { method: "DELETE" }),
-    createWithDetails: (data: PedidoConDetalles) =>
-      apiRequest<Pedido>("/pedidos/con-detalles", { method: "POST", body: data }),
+    createWithDetails: (data: PedidoConDetalles) => apiRequest<Pedido>("/pedidos", { method: "POST", body: data }),
     updateWithDetails: (numPedido: number, data: PedidoConDetalles) =>
-      apiRequest<Pedido>(`/pedidos/con-detalles/${numPedido}`, { method: "PUT", body: data }),
+      apiRequest<Pedido>(`/pedidos/${numPedido}`, { method: "PUT", body: data }),
   },
 
   facturas: {

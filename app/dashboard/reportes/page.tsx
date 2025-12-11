@@ -135,7 +135,7 @@ export default function ReportesPage() {
               <CardDescription>Lista de pedidos con productos pendientes de entrega</CardDescription>
             </CardHeader>
             <CardContent>
-              {data.productosPendientes.length === 0 ? (
+              {!data.productosPendientes || data.productosPendientes.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No hay productos pendientes</p>
               ) : (
                 <div className="space-y-4">
@@ -281,7 +281,7 @@ export default function ReportesPage() {
               <CardDescription>Inventario de productos con existencias</CardDescription>
             </CardHeader>
             <CardContent>
-              {data.productosDisponibles.length === 0 ? (
+              {!data.productosDisponibles || data.productosDisponibles.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No hay productos disponibles</p>
               ) : (
                 <Table>
@@ -341,7 +341,7 @@ export default function ReportesPage() {
               <CardDescription>Lista de colegios y sus uniformes asociados</CardDescription>
             </CardHeader>
             <CardContent>
-              {data.colegiosUniformes.length === 0 ? (
+              {!data.colegiosUniformes || data.colegiosUniformes.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No hay colegios registrados</p>
               ) : (
                 <div className="space-y-4">
@@ -402,7 +402,7 @@ export default function ReportesPage() {
               <CardDescription>Resumen de ventas agrupadas por colegio</CardDescription>
             </CardHeader>
             <CardContent>
-              {data.ventasColegio.length === 0 ? (
+              {!data.ventasColegio || data.ventasColegio.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No hay datos de ventas</p>
               ) : (
                 <div className="space-y-4">
